@@ -1,6 +1,8 @@
 // Pantalla del Vals: elige fragmento, mano y tamaño.
 import { Partitura } from "./partitura.js";
 import { Espera } from "./espera.js";
+import { Chequeo } from "./chequeo.js";
+import { guardarChequeo } from "./registro.js";
 import { FRAGMENTOS, ULTIMO_COMPAS, normalizar, indiceDe } from "./fragmentos.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,12 +25,16 @@ export class PantallaVals {
   #vista = leerVista();
   #partitura = null;
   #cargando = null;
-  #espera = new Espera();
+  #chequeo = new Chequeo($("chequeo-vals"));
+  #espera = new Espera({
+    alEmpezar: () => this.#chequeo.cerrar(),
+    alTerminar: (resumen) => this.#preguntar(resumen),
+  });
 
   constructor(piano) {
     piano.addEventListener("conexion", ({ detail }) => { this.#espera.conectado = detail.estado === "conectado"; });
     piano.addEventListener("pulsar", ({ detail }) => {
-      if (this.#partitura && !$("vals").hidden) this.#espera.pulsar(detail.nota);
+      if (this.#partitura && !$("vals").hidden) this.#espera.pulsar(detail.nota, detail.fuerza);
     });
 
     for (const [i, f] of FRAGMENTOS.entries())
@@ -103,6 +109,45 @@ export class PantallaVals {
   #ampliar(paso) {
     const zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, this.#vista.zoom + paso));
     this.#cambiar({ zoom: Math.round(zoom * 100) / 100 });
+  }
+
+  #preguntar(resumen) {
+    const { desde, hasta, mano } = this.#vista;
+    this.#chequeo.preguntar({
+      bien: "Así se graba el movimiento bueno. Sigue con esa sensación.",
+      alResponder: (sensacion) => {
+        guardarChequeo({ actividad: "vals", modo: "espera", sensacion, desde, hasta, mano, ...resumen });
+        this.#espera.mostrarResumen();
+      },
+      acciones: (sensacion) => this.#proponer(sensacion),
+    });
+  }
+
+  /** La tensión decide qué sigue, no los aciertos. */
+  #proponer(sensacion) {
+    const { desde, hasta, mano } = this.#vista;
+    const repetir = { texto: "Repetir", hacer: () => this.#espera.reiniciar() };
+    const calentar = { texto: "Volver a mano suelta", hacer: () => { location.hash = "suelta"; } };
+    if (sensacion === "dolor") return [{ texto: "Terminar por hoy", hacer: () => this.#espera.reiniciar() }];
+    if (sensacion === "algo") return [{ ...repetir, texto: "Repetir más lento" }, calentar];
+    if (sensacion === "tenso") {
+      const opciones = [];
+      if (mano === "juntas")
+        opciones.push({ texto: "Solo la mano izquierda", hacer: () => this.#cambiar({ mano: "izquierda" }) });
+      if (hasta > desde) {
+        const mitad = desde + Math.floor((hasta - desde) / 2);
+        opciones.push({ texto: `Solo compases ${desde}–${mitad}`, hacer: () => this.#cambiar({ desde, hasta: mitad }) });
+      }
+      return [...opciones, calentar];
+    }
+    if (mano === "izquierda") return [{ texto: "Ahora la derecha", hacer: () => this.#cambiar({ mano: "derecha" }) }, repetir];
+    if (mano === "derecha") return [{ texto: "Ahora juntas", hacer: () => this.#cambiar({ mano: "juntas" }) }, repetir];
+    const siguiente = FRAGMENTOS.find((f) => f.desde > desde);
+    if (!siguiente) return [repetir];
+    return [{
+      texto: "Siguiente fragmento",
+      hacer: () => this.#cambiar({ desde: siguiente.desde, hasta: siguiente.hasta, mano: "izquierda" }),
+    }, repetir];
   }
 
   #abrirCompases() {

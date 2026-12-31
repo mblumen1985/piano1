@@ -9,8 +9,15 @@ export class Espera {
   #clave = null;
   #marca = document.createElement("div");
   #conectado = false;
+  #fuerzas = [];
+  #conResumen = false;
+  #alEmpezar;
+  #alTerminar;
 
-  constructor() {
+  /** alEmpezar(): fragmento nuevo o reiniciado. alTerminar(resumen): fragmento completo. */
+  constructor({ alEmpezar, alTerminar }) {
+    this.#alEmpezar = alEmpezar;
+    this.#alTerminar = alTerminar;
     this.#marca.className = "marca";
     $("reiniciar").addEventListener("click", () => this.reiniciar());
   }
@@ -24,7 +31,10 @@ export class Espera {
   preparar(notas, clave) {
     const pasos = agrupar(notas);
     if (clave === this.#clave) this.#seguidor.pasos = pasos;
-    else this.#seguidor = new Seguidor(pasos);
+    else {
+      this.#seguidor = new Seguidor(pasos);
+      this.#empezar();
+    }
     this.#clave = clave;
     $("partitura").append(this.#marca);
     for (let i = 0; i < this.#seguidor.indice; i++) this.#colorear(i);
@@ -34,13 +44,28 @@ export class Espera {
 
   reiniciar() {
     this.#seguidor.reiniciar();
+    this.#empezar();
     for (const { dibujos } of this.#seguidor.pasos)
       for (const { elemento } of dibujos) elemento.classList.remove("bien", "repasar");
     this.#marcar(true);
     this.#mensaje();
   }
 
-  pulsar(nota) {
+  #empezar() {
+    this.#fuerzas = [];
+    this.#conResumen = false;
+    this.#alEmpezar();
+  }
+
+  /** Los aciertos se enseñan después de preguntar por la tensión. */
+  mostrarResumen() {
+    this.#conResumen = true;
+    this.#mensaje();
+  }
+
+  pulsar(nota, fuerza) {
+    if (this.#seguidor.terminado) return;
+    this.#fuerzas.push(fuerza);
     const antes = this.#seguidor.indice;
     const resultado = this.#seguidor.pulsar(nota);
     if (resultado === "fallo") this.#marca.classList.add("duda");
@@ -48,6 +73,10 @@ export class Espera {
     for (let i = antes; i < this.#seguidor.indice; i++) this.#colorear(i);
     this.#marcar(true);
     this.#mensaje();
+    if (this.#seguidor.terminado) {
+      const fuerza = Math.round(this.#fuerzas.reduce((a, b) => a + b, 0) / this.#fuerzas.length);
+      this.#alTerminar({ ...this.#seguidor.resumen(), fuerza });
+    }
   }
 
   #colorear(i) {
@@ -79,7 +108,7 @@ export class Espera {
     $("conecta").hidden = this.#conectado;
     if (this.#clave === null) return;
     if (vacio) $("mensaje").textContent = "Esta mano descansa en estos compases.";
-    else if (s.terminado) $("mensaje").textContent = this.#final(s.resumen());
+    else if (s.terminado) $("mensaje").textContent = this.#conResumen ? this.#final(s.resumen()) : "Fragmento completo.";
     else if (s.empezado) $("mensaje").textContent = `Compás ${s.actual.compas}`;
     else $("mensaje").textContent = "Toca cuando quieras: la partitura te espera, sin prisa.";
   }
@@ -88,6 +117,6 @@ export class Espera {
     const repaso = compases.length
       ? ` Para repasar: ${compases.length > 1 ? "compases" : "compás"} ${lista.format(compases.map(String))}.`
       : "";
-    return `Fragmento completo. Baja los brazos y suelta las manos un momento. A la primera: ${limpios} de ${total}.${repaso}`;
+    return `Fragmento completo. A la primera: ${limpios} de ${total}.${repaso}`;
   }
 }

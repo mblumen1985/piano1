@@ -2,18 +2,20 @@
 import { Piano } from "./midi.js";
 import { iniciarConexion } from "./conexion.js";
 import { iniciarPrueba } from "./prueba.js";
+import { PantallaSuelta, calentamientoHecho } from "./suelta.js";
 import { PantallaVals } from "./vals.js";
 
-const PANTALLAS = ["vals", "conexion", "prueba"];
+const PANTALLAS = ["suelta", "vals", "conexion", "prueba"];
 
 const piano = new Piano();
 iniciarConexion(piano);
 iniciarPrueba(piano);
+new PantallaSuelta(piano);
 const vals = new PantallaVals(piano);
 
 function navegar() {
   const pedida = location.hash.slice(1);
-  const actual = PANTALLAS.includes(pedida) ? pedida : PANTALLAS[0];
+  const actual = PANTALLAS.includes(pedida) ? pedida : calentamientoHecho() ? "vals" : "suelta";
   for (const id of PANTALLAS) document.getElementById(id).hidden = id !== actual;
   for (const enlace of document.querySelectorAll("nav a"))
     enlace.toggleAttribute("aria-current", enlace.hash === `#${actual}`);

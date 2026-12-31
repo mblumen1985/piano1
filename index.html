@@ -13,12 +13,36 @@
   <header>
     <h1>Piano suelto</h1>
     <nav>
+      <a href="#suelta">Mano suelta</a>
       <a href="#vals">Vals del Minuto</a>
       <a href="#conexion">Conexión</a>
       <a href="#prueba">Guía de prueba</a>
     </nav>
     <a id="chip" href="#conexion" data-estado="inicio">Sin piano</a>
   </header>
+
+  <main id="suelta" hidden>
+    <section id="ejercicio">
+      <p id="ejercicio-cuenta"></p>
+      <h2 id="ejercicio-titulo"></h2>
+      <ol id="ejercicio-pasos"></ol>
+      <p id="ejercicio-atencion"></p>
+      <button id="ejercicio-tiempo" class="ligero" type="button"></button>
+      <p id="ejercicio-medida" aria-live="polite"></p>
+      <div class="opciones">
+        <button id="ejercicio-siguiente" type="button">Siguiente</button>
+        <button id="ejercicio-repetir" class="ligero" type="button">Repetir</button>
+        <button id="ejercicio-anterior" class="ligero" type="button">Anterior</button>
+      </div>
+    </section>
+    <section id="chequeo-suelta" aria-live="polite"></section>
+    <p class="creditos">
+      Si algo duele, para. Textos propios, a partir de ideas generales de estas fuentes. Para profundizar, en inglés:
+      <a href="https://www.golandskyinstitute.org/resources/">Instituto Golandsky (enfoque Taubman)</a>,
+      <a href="https://fundamentals-of-piano-practice.readthedocs.io/">Fundamentals of Piano Practice, de Chuan C. Chang</a> y
+      <a href="https://archive.org/details/naturalpianotech02breiuoft">Natural Piano-Technic, de Rudolf Breithaupt (1909)</a>.
+    </p>
+  </main>
 
   <main id="vals" hidden>
     <div class="barra">
@@ -47,6 +71,7 @@
       <p><span id="mensaje" aria-live="polite"></span> <a id="conecta" href="#conexion">Conecta el piano</a></p>
       <button id="reiniciar" class="ligero" type="button" hidden>Volver a empezar</button>
     </div>
+    <section id="chequeo-vals" aria-live="polite"></section>
     <div class="hoja">
       <p id="aviso-partitura" aria-live="polite"></p>
       <div id="partitura"></div>
