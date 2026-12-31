@@ -9,7 +9,7 @@ const OTRA_MANO = "Sentado frente al piano. La otra mano descansa sobre la piern
 
 const EJERCICIOS = [
   {
-    titulo: "Deja colgar los brazos", figura: "brazos", manos: ambas, segundos: 40, formas: true,
+    titulo: "Deja colgar los brazos", figura: "brazos", manos: ambas, segundos: 40, formas: true, breve: true,
     postura: "Sentado frente al piano, con la tablet en el atril y las manos vacías.",
     pasos: () => [
       "Sube los hombros hacia las orejas y suéltalos de golpe. Dos veces.",
@@ -20,7 +20,7 @@ const EJERCICIOS = [
     atencion: "Va bien si sientes que los brazos pesan y los dedos no se encogen al llegar a las teclas.",
   },
   {
-    titulo: "Caída y rebote", figura: "caida", manos: izquierdaPrimero, medir: "caidas", cantidad: 5, postura: OTRA_MANO,
+    titulo: "Caída y rebote", figura: "caida", manos: izquierdaPrimero, medir: "caidas", cantidad: 5, breve: true, postura: OTRA_MANO,
     pasos: () => [
       "Sube el antebrazo unos centímetros sobre las teclas, con la mano colgando.",
       "Déjalo caer: el dedo del medio hunde una tecla blanca, la que quieras.",
@@ -59,3 +59,6 @@ const EJERCICIOS = [
 
 export const PASOS = EJERCICIOS.flatMap(({ manos, pasos, ...e }) =>
   manos.map((lado) => ({ ...e, lado, mano: NOMBRE[lado], pasos: pasos(lado) })));
+
+/** Calentamiento de los días siguientes: colgar los brazos y caída con cada mano. */
+export const PASOS_BREVES = PASOS.filter((p) => p.breve);

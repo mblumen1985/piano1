@@ -4,16 +4,18 @@ import { iniciarConexion } from "./conexion.js";
 import { iniciarPrueba } from "./prueba.js";
 import { PantallaSuelta, calentamientoHecho } from "./suelta.js";
 import { PantallaProgreso } from "./pantalla-progreso.js";
+import { PantallaTecnica } from "./pantalla-tecnica.js";
 import { contarTiempo } from "./registro.js";
 import { PantallaVals } from "./vals.js";
 
-const PANTALLAS = ["suelta", "vals", "progreso", "conexion", "prueba"];
+const PANTALLAS = ["suelta", "tecnica", "vals", "progreso", "conexion", "prueba"];
 
 const piano = new Piano();
 iniciarConexion(piano);
 iniciarPrueba(piano);
 new PantallaSuelta(piano);
 const vals = new PantallaVals(piano);
+const tecnica = new PantallaTecnica(piano);
 const progreso = new PantallaProgreso((fragmento) => {
   vals.elegir(fragmento);
   location.hash = "vals";
@@ -28,6 +30,8 @@ function navegar() {
     enlace.toggleAttribute("aria-current", enlace.hash === `#${actual}`);
   if (actual === "vals") vals.abrir();
   else vals.cerrar();
+  if (actual === "tecnica") tecnica.abrir();
+  else tecnica.cerrar();
   if (actual === "progreso") progreso.abrir();
 }
 addEventListener("hashchange", navegar);

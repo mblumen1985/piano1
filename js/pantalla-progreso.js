@@ -1,6 +1,8 @@
 // Pantalla de progreso: soltura primero, después tempos y compases por repasar. Copia de respaldo.
 import { leerChequeos, leerDias, importar } from "./registro.js";
 import { resumirDias, tablaVals, porRepasar, crearCopia, leerCopia, novedades, diaDe, MANOS } from "./progreso.js";
+import { CAMINOS } from "./tecnica.js";
+import { estadoNivel } from "./caminos.js";
 import { SENSACIONES } from "./chequeo.js";
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +33,7 @@ export class PantallaProgreso {
       this.#hoy(chequeos, dias);
       this.#dias(chequeos, dias);
       this.#vals(chequeos);
+      this.#tecnica(chequeos);
       this.#repasar(chequeos);
       this.#copia(chequeos.length);
     } catch (e) {
@@ -67,6 +70,13 @@ export class PantallaProgreso {
           boton.addEventListener("click", () => this.#elegir({ desde: f.desde, hasta: f.hasta, mano: MANOS[i] }));
           return crear("td", {}, boton);
         }))));
+  }
+
+  #tecnica(chequeos) {
+    $("progreso-tecnica").replaceChildren(...CAMINOS.map(({ nombre, niveles }) => {
+      const listos = niveles.filter((n) => estadoNivel(chequeos, n) === "listo").length;
+      return crear("li", { textContent: `${nombre}: ${listos} de ${niveles.length} niveles listos` });
+    }));
   }
 
   #repasar(chequeos) {

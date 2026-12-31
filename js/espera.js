@@ -1,14 +1,15 @@
 // Modo espera: la partitura avanza contigo. Permite pausar, repetir un compás o seguir desde él.
 import { Seguidor } from "./seguidor.js";
 
-const $ = (id) => document.getElementById(id);
 const VUELTAS_POR_CHEQUEO = 5;
 
 export const listar = (compases) =>
   `${compases.length > 1 ? "compases" : "compás"} ${new Intl.ListFormat("es").format(compases.map(String))}`;
 
 export class Espera {
+  #ui;
   #lienzo;
+  #pieza;
   #seguidor = new Seguidor([]);
   #clave = null;
   #activa = false;
@@ -21,13 +22,15 @@ export class Espera {
   #alTerminar;
 
   /** alEmpezar(): se vuelve a tocar. alTerminar(resumen): fragmento completo o varias vueltas de un compás. */
-  constructor(lienzo, { alEmpezar, alTerminar }) {
+  constructor(ui, lienzo, { pieza, alEmpezar, alTerminar }) {
+    this.#ui = ui;
+    this.#pieza = pieza; // "Fragmento" o "Ejercicio"
     this.#lienzo = lienzo;
     this.#alEmpezar = alEmpezar;
     this.#alTerminar = alTerminar;
-    $("reiniciar").addEventListener("click", () => this.reiniciar());
-    $("pausa").addEventListener("click", () => this.#pausar(!this.#pausado));
-    $("salir-compas").addEventListener("click", () => this.volverAlFragmento());
+    this.#ui("reiniciar").addEventListener("click", () => this.reiniciar());
+    this.#ui("pausa").addEventListener("click", () => this.#pausar(!this.#pausado));
+    this.#ui("salir-compas").addEventListener("click", () => this.volverAlFragmento());
   }
 
   set conectado(valor) {
@@ -47,10 +50,13 @@ export class Espera {
     this.#pintar(false);
   }
 
+  /** La próxima activación empieza de cero, aunque la clave coincida. */
+  olvidar() { this.#clave = null; }
+
   desactivar() {
     this.#activa = false;
     this.#preguntando = false;
-    for (const id of ["reiniciar", "pausa", "salir-compas"]) $(id).hidden = true;
+    for (const id of ["reiniciar", "pausa", "salir-compas"]) this.#ui(id).hidden = true;
   }
 
   reiniciar() {
@@ -148,11 +154,11 @@ export class Espera {
   #mensaje() {
     const s = this.#seguidor;
     const vacio = !s.pasos.length;
-    $("reiniciar").hidden = vacio || !s.empezado;
-    $("pausa").hidden = vacio || s.terminado || !this.#conectado;
-    $("pausa").textContent = this.#pausado ? "Continuar" : "Pausa";
-    $("salir-compas").hidden = !s.bucle;
-    $("mensaje").textContent = this.#texto(s, vacio);
+    this.#ui("reiniciar").hidden = vacio || !s.empezado;
+    this.#ui("pausa").hidden = vacio || s.terminado || !this.#conectado;
+    this.#ui("pausa").textContent = this.#pausado ? "Continuar" : "Pausa";
+    this.#ui("salir-compas").hidden = !s.bucle;
+    this.#ui("mensaje").textContent = this.#texto(s, vacio);
   }
 
   #texto(s, vacio) {
@@ -162,13 +168,13 @@ export class Espera {
       const vueltas = s.vueltas === 1 ? "1 vuelta" : `${s.vueltas} vueltas`;
       return `Repitiendo el compás ${s.bucle.compas}${s.vueltas ? ` · ${vueltas}` : ""}`;
     }
-    if (s.terminado) return this.#conResumen ? this.#final(s.resumen()) : "Fragmento completo.";
+    if (s.terminado) return this.#conResumen ? this.#final(s.resumen()) : `${this.#pieza} completo.`;
     if (s.empezado) return `Compás ${s.actual.compas}`;
     return "Toca cuando quieras: la partitura te espera. Para repetir un compás, tócalo en la partitura.";
   }
 
   #final({ total, limpios, compases }) {
     const repaso = compases.length ? ` Para repasar: ${listar(compases)}.` : "";
-    return `Fragmento completo. A la primera: ${limpios} de ${total}.${repaso}`;
+    return `${this.#pieza} completo. A la primera: ${limpios} de ${total}.${repaso}`;
   }
 }

@@ -1,5 +1,5 @@
 // Pantalla de mano suelta: calentamiento guiado, siempre con la izquierda primero.
-import { PASOS } from "./ejercicios.js";
+import { PASOS, PASOS_BREVES } from "./ejercicios.js";
 import { gestos, evaluarCaidas, evaluarParejo } from "./medidas.js";
 import { Animacion, formasDeMano } from "./figuras.js";
 import { Chequeo } from "./chequeo.js";
@@ -13,7 +13,13 @@ export const calentamientoHecho = () => {
   try { return localStorage.getItem(CLAVE) === hoy(); } catch { return false; }
 };
 
+/** Ya hizo el calentamiento completo algún día anterior. */
+const conocidos = () => {
+  try { return (localStorage.getItem(CLAVE) ?? hoy()) < hoy(); } catch { return false; }
+};
+
 export class PantallaSuelta {
+  #pasos = conocidos() ? PASOS_BREVES : PASOS;
   #indice = 0;
   #notas = [];
   #medido = false;
@@ -34,21 +40,27 @@ export class PantallaSuelta {
     $("ejercicio-anterior").addEventListener("click", () => this.#ir(this.#indice - 1));
     $("ejercicio-repetir").addEventListener("click", () => this.#ir(this.#indice));
     $("ejercicio-tiempo").addEventListener("click", () => this.#cronometrar());
+    $("suelta-breve").hidden = this.#pasos === PASOS;
+    $("suelta-completa").addEventListener("click", () => {
+      this.#pasos = PASOS;
+      $("suelta-breve").hidden = true;
+      this.#ir(0);
+    });
     this.#ir(0);
   }
 
-  get #paso() { return PASOS[this.#indice]; }
+  get #paso() { return this.#pasos[this.#indice]; }
 
   #ir(indice) {
     clearInterval(this.#reloj);
-    if (indice >= PASOS.length) return this.#terminar();
+    if (indice >= this.#pasos.length) return this.#terminar();
     this.#indice = indice;
     this.#notas = [];
     this.#medido = false;
     this.#chequeo.cerrar();
     const { titulo, mano, lado, figura, formas, postura, pasos, atencion, segundos } = this.#paso;
     $("ejercicio").hidden = false;
-    $("ejercicio-cuenta").textContent = `${indice + 1} de ${PASOS.length} · ${mano}`;
+    $("ejercicio-cuenta").textContent = `${indice + 1} de ${this.#pasos.length} · ${mano}`;
     $("ejercicio-titulo").textContent = titulo;
     $("ejercicio-postura").textContent = postura;
     this.#animacion.mostrar(figura, lado === "izquierda");
@@ -60,7 +72,7 @@ export class PantallaSuelta {
     $("ejercicio-tiempo").disabled = false;
     $("ejercicio-tiempo").textContent = `Empezar ${segundos} s`;
     $("ejercicio-anterior").disabled = indice === 0;
-    $("ejercicio-siguiente").textContent = indice === PASOS.length - 1 ? "Terminar" : "Siguiente";
+    $("ejercicio-siguiente").textContent = indice === this.#pasos.length - 1 ? "Terminar" : "Siguiente";
     this.#pintarMedida();
   }
 
@@ -111,17 +123,18 @@ export class PantallaSuelta {
   #terminar() {
     $("ejercicio").hidden = true;
     this.#chequeo.preguntar({
-      bien: "Conserva esa sensación. Si la pierdes en el Vals, vuelve aquí.",
+      bien: "Conserva esa sensación. Si la pierdes más tarde, vuelve aquí.",
       alResponder: (sensacion) => {
         guardarChequeo({ actividad: "calentamiento", sensacion });
         if (sensacion === "suelto" || sensacion === "algo")
           try { localStorage.setItem(CLAVE, hoy()); } catch { /* sin espacio */ }
       },
       acciones: (sensacion) => {
-        const vals = { texto: "Ir al Vals", hacer: () => { this.#ir(0); location.hash = "vals"; } };
+        const ir = (texto, pantalla) => ({ texto, hacer: () => { this.#ir(0); location.hash = pantalla; } });
+        const tecnica = ir("Reto de técnica", "tecnica"), vals = ir("Ir al Vals", "vals");
         const repetir = { texto: "Repetir los ejercicios", hacer: () => this.#ir(0) };
-        if (sensacion === "suelto") return [vals, repetir];
-        if (sensacion === "algo") return [repetir, vals];
+        if (sensacion === "suelto") return [tecnica, vals, repetir];
+        if (sensacion === "algo") return [repetir, tecnica];
         return sensacion === "tenso" ? [repetir] : [{ texto: "Terminar por hoy", hacer: () => this.#ir(0) }];
       },
     });

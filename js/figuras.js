@@ -176,7 +176,81 @@ function cincoDedos(izquierda) {
   };
 }
 
-const FIGURAS = { brazos: brazosColgando, caida, pulgar, giro, dedos: cincoDedos };
+/** Octava vista desde arriba: se abre al tocar y se cierra enseguida. */
+function octava(izquierda) {
+  const x = (i) => 56 + 44 * i;
+  const blancas = Array.from({ length: 8 }, (_, i) => rect(x(i) - 22, 26, 44, 150, C.tecla, { stroke: C.borde, rx: 2 }));
+  const negras = [0.5, 1.5, 3.5, 4.5, 5.5].map((i) => rect(x(i) - 13, 26, 26, 62, C.piano, { rx: 2 }));
+  const dedos = [24, 21, 21, 21, 21].map((g) => trazo([], g, C.mano));
+  const palma = el("path", { d: "M160 226 Q210 200 268 226 Q276 262 246 290 L246 330 L184 330 L184 290 Q154 268 160 226Z", fill: C.brazo });
+  const mano = el("g", {}, ...dedos, palma);
+  return {
+    raiz: el("g", {}, ...blancas, ...negras, texto(x(0), 18, "Do"), texto(x(7), 18, "Do"), mano), duracion: 4,
+    cuadro(t) {
+      const abierta = interpolar(t, [[0, 0], [0.2, 0], [0.38, 1], [0.46, 1], [0.62, 0]]);
+      const y = interpolar(t, [[0, 26], [0.2, 26], [0.38, 0], [0.46, 0], [0.62, 26]]);
+      const medio = 80 + 74 * abierta, puntas = [[210 - medio, 150], [178 - 14 * abierta, 142], [210, 134], [240 + 12 * abierta, 140], [210 + medio, 142]];
+      const bases = [[172, 258], [184, 226], [207, 218], [231, 222], [254, 234]];
+      dedos.forEach((d, i) => {
+        const [bx, by] = bases[i], [px, py] = puntas[i];
+        const codo = i % 4 ? [(bx + px) / 2, (by + py) / 2] : [(bx + px) / 2 + (i ? 14 : -14), (by + py) / 2 + 16];
+        poner(d, { points: [bases[i], codo, puntas[i]].join(" ") });
+      });
+      poner(mano, { transform: `${izquierda ? "translate(420 0) scale(-1 1) " : ""}translate(0 ${y})` });
+      const suena = t > 0.36 && t < 0.5;
+      [0, 7].forEach((i) => poner(blancas[i], { fill: suena ? C.activa : C.tecla }));
+      return frase(t, [[0, "Mano cerrada y blanda"], [0.22, "Se abre justo al tocar"], [0.48, "Suelta: se cierra sola"], [0.68, "Mano cerrada y blanda"]]);
+    },
+  };
+}
+
+/** Escala de Do: el brazo desplaza la mano y el pulgar cae donde toca. */
+function paso(izquierda) {
+  const x = (i) => 56 + 44 * i, digitos = izquierda ? [5, 4, 3, 2, 1, 3, 2, 1] : [1, 2, 3, 1, 2, 3, 4, 5];
+  const blancas = digitos.map((_, i) => rect(x(i) - 22, 26, 44, 150, C.tecla, { stroke: C.borde, rx: 2 }));
+  const negras = [0.5, 1.5, 3.5, 4.5, 5.5].map((i) => rect(x(i) - 13, 26, 26, 62, C.piano, { rx: 2 }));
+  const nombres = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si", "Do"].map((n, i) => texto(x(i), 18, n));
+  const mano = manoDesdeArriba(izquierda), marco = el("g", {}, mano.grupo);
+  const orden = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0];
+  const lugar = (i) => 44 * (i + (izquierda ? digitos[i] - 5 : 1 - digitos[i])) - 66;
+  return {
+    raiz: el("g", {}, ...blancas, ...negras, ...nombres, marco), duracion: 13,
+    cuadro(t) {
+      const p = Math.min(t * 16, orden.length - 0.001), k = Math.floor(p), i = orden[k], j = orden[Math.min(k + 1, orden.length - 1)];
+      poner(marco, { transform: `translate(${interpolar(p - k, [[0.35, lugar(i)], [1, lugar(j)]])} 0)` });
+      blancas.forEach((b, n) => poner(b, { fill: n === i ? C.activa : C.tecla }));
+      mano.dedos.forEach((d, n) => poner(d, { stroke: n === digitos[i] - 1 ? C.mal : C.mano }));
+      return lugar(i) !== lugar(j) ? "El brazo lleva la mano entera" : `Dedo ${digitos[i]}`;
+    },
+  };
+}
+
+/** Salto de vals visto de frente: tocar, viajar, llegar antes, apoyar y tocar. */
+function salto(izquierda) {
+  const teclas = Array.from({ length: 13 }, (_, i) => rect(15 + 30 * i, 236, 30, 44, C.tecla, { stroke: C.borde, rx: 2 }));
+  const dedo = (px, bx) => trazo([[bx, 0], [px, 24], [px, 48]], 11, C.mano);
+  const mano = el("g", {}, dedo(-46, -34), dedo(-22, -18), dedo(0, 0), dedo(22, 18), dedo(46, 34), el("ellipse", { cx: 0, cy: -2, rx: 44, ry: 17, fill: C.brazo }));
+  const arco = el("path", { d: "M106 150 Q210 30 314 150", fill: "none", stroke: C.mal, "stroke-width": 3, "stroke-dasharray": "2 9", "stroke-linecap": "round" });
+  const raiz = el("g", {}, ...teclas, arco, mano);
+  const nombres = [texto(izquierda ? 60 : 360, 302, "nota sola"), texto(izquierda ? 314 : 106, 302, "acorde")];
+  raiz.append(...nombres);
+  const espejo = (i) => (izquierda ? i : 12 - i);
+  return {
+    raiz, duracion: 6,
+    cuadro(t) {
+      const viaje = interpolar(t, [[0.1, 0], [0.32, 1], [0.72, 1], [0.95, 0]]);
+      const baja = interpolar(t, [[0, 6], [0.06, 6], [0.1, 0], [0.52, 0], [0.57, 6], [0.63, 6], [0.68, 0], [0.97, 0], [1, 6]]);
+      const cx = 106 + 208 * viaje, cy = 184 - 74 * Math.sin(Math.PI * viaje) + baja;
+      poner(mano, { transform: `translate(${izquierda ? cx : 420 - cx} ${cy})` });
+      const nota = t < 0.08 || t > 0.98, acorde = t > 0.55 && t < 0.65;
+      teclas.forEach((k, i) => poner(k, { fill: (nota && i === espejo(1)) || (acorde && [8, 10, 11].includes(espejo(i))) ? C.activa : C.tecla }));
+      return frase(t, [[0, "Toca la nota sola"], [0.09, "Viaja enseguida, en arco"], [0.32, "Llega antes y apóyate, sin hundir"], [0.53, "Toca el acorde"], [0.68, "Vuelve suelto"]]);
+    },
+  };
+}
+
+const FIGURAS = {
+  octava, paso, salto, brazos: brazosColgando, caida, pulgar, giro, dedos: cincoDedos };
 
 /** Las tres formas de la mano, para comparar con la propia. */
 export function formasDeMano() {
@@ -210,6 +284,8 @@ export class Animacion {
     const frase = this.#figura.cuadro(t);
     if (this.#leyenda.textContent !== frase) this.#leyenda.textContent = frase;
   }
+
+  pausar() { if (this.#figura) this.#alternar(false); }
 
   #alternar(marcha) {
     this.#marcha = marcha;

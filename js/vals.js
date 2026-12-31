@@ -1,11 +1,6 @@
 // Pantalla del Vals: elige fragmento, mano y tamaño.
-import { Partitura } from "./partitura.js";
-import { Lienzo } from "./lienzo.js";
-import { Espera } from "./espera.js";
-import { Pulso } from "./pulso.js";
-import { agrupar } from "./seguidor.js";
+import { Practica } from "./practica.js";
 import { siguienteTempo, vaBien } from "./ritmo.js";
-import { Chequeo } from "./chequeo.js";
 import { guardarChequeo } from "./registro.js";
 import { FRAGMENTOS, ULTIMO_COMPAS, normalizar, indiceDe } from "./fragmentos.js";
 
@@ -29,38 +24,24 @@ function leerVista() {
 
 export class PantallaVals {
   #vista = leerVista();
-  #partitura = null;
+  #practica;
   #cargando = null;
-  #chequeo = new Chequeo($("chequeo-vals"));
-  #pasos = [];
-  #lienzo = new Lienzo({
-    hayNotas: (compas) => this.#pasos.some((p) => p.compas === compas),
-    repetir: (compas) => (this.#conMetronomo ? this.#pulso.empezar({ repetir: compas }) : this.#espera.repetir(compas)),
-    seguir: (compas) => (this.#conMetronomo ? this.#pulso.empezar({ desde: compas }) : this.#espera.seguirDesde(compas)),
-  });
-  #espera = new Espera(this.#lienzo, {
-    alEmpezar: () => this.#chequeo.cerrar(),
-    alTerminar: (resumen) => this.#preguntar(resumen),
-  });
-  #pulso = new Pulso(this.#lienzo, {
-    alEmpezar: () => this.#chequeo.cerrar(),
-    alTerminar: (resumen, opciones) => this.#preguntarPulso(resumen, opciones),
-  });
-
-  get #conMetronomo() { return this.#vista.modo === "metronomo"; }
 
   constructor(piano) {
-    piano.addEventListener("conexion", ({ detail }) => {
-      const conectado = detail.estado === "conectado";
-      this.#espera.conectado = conectado;
-      $("conecta").hidden = conectado;
+    this.#practica = new Practica($("practica-vals"), piano, {
+      pieza: "Fragmento",
+      animo: (resumen) => (resumen.modo !== "metronomo" ? "Así se graba el movimiento bueno. Sigue con esa sensación."
+        : vaBien(resumen) ? "Suelto y a tempo: puedes subir un poco."
+        : "La mano va bien. Repite a este tempo hasta que las notas y el pulso salgan solos."),
+      guardar: (sensacion, { compas, ...datos }) => {
+        const { desde, hasta, mano } = this.#vista;
+        guardarChequeo({ actividad: "vals", sensacion, desde: compas ?? desde, hasta: compas ?? hasta, mano, ...datos });
+      },
+      acciones: (sensacion, resumen, opciones) =>
+        resumen.modo === "metronomo" ? this.#proponerTempo(sensacion, resumen, opciones)
+        : resumen.compas ? this.#proponerEnCompas(sensacion, resumen.compas)
+        : this.#proponer(sensacion),
     });
-    piano.addEventListener("pulsar", ({ detail: { nota, fuerza, tiempo } }) => {
-      if (!this.#partitura || $("vals").hidden) return;
-      if (this.#conMetronomo) this.#pulso.pulsar(nota, fuerza, tiempo);
-      else this.#espera.pulsar(nota, fuerza);
-    });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) this.cerrar(); });
 
     for (const [i, f] of FRAGMENTOS.entries())
       $("fragmento").append(new Option(`${f.desde}–${f.hasta} · ${f.nombre}`, i));
@@ -83,20 +64,10 @@ export class PantallaVals {
       this.#cambiar(normalizar($("desde").valueAsNumber, $("hasta").valueAsNumber));
     });
     for (const id of ["desde", "hasta"]) $(id).max = ULTIMO_COMPAS;
-
-    // Redibuja al girar la tablet y al volver a esta pantalla (oculta mide 0).
-    let ancho = 0, espera;
-    new ResizeObserver(([{ contentRect }]) => {
-      if (contentRect.width === ancho) return;
-      ancho = contentRect.width;
-      if (!ancho) return;
-      clearTimeout(espera);
-      espera = setTimeout(() => this.#mostrar(), 150);
-    }).observe($("partitura"));
   }
 
   /** Al salir de la pantalla no debe seguir sonando el metrónomo. */
-  cerrar() { this.#pulso.detener(); }
+  cerrar() { this.#practica.detener(); }
 
   /** Abre un fragmento concreto, por ejemplo desde la pantalla de progreso. */
   elegir({ desde, hasta, mano }) { this.#cambiar({ desde, hasta, mano }); }
@@ -108,24 +79,24 @@ export class PantallaVals {
   }
 
   async #cargar() {
-    $("aviso-partitura").textContent = "Cargando la partitura…";
+    this.#practica.avisar("Cargando la partitura…");
     try {
-      const partitura = new Partitura($("partitura"));
-      await partitura.cargar($("partitura").dataset.obra);
-      this.#partitura = partitura;
+      const respuesta = await fetch($("practica-vals").dataset.obra);
+      if (!respuesta.ok) throw new Error(`Error ${respuesta.status}`);
+      await this.#practica.cargar(await respuesta.text());
+      this.#practica.avisar("");
       this.#dibujar();
-      $("aviso-partitura").textContent = "";
     } catch (e) {
       console.warn(e);
       this.#cargando = null; // permite reintentar al volver a entrar
-      $("aviso-partitura").textContent = "No pude cargar la partitura. Revisa la conexión a internet y recarga la página.";
+      this.#practica.avisar("No pude cargar la partitura. Revisa la conexión a internet y recarga la página.");
     }
   }
 
   #cambiar({ desde, hasta, mano, zoom, modo }) {
     const v = this.#vista;
     this.#vista = { desde: desde ?? v.desde, hasta: hasta ?? v.hasta, mano: mano ?? v.mano, zoom: zoom ?? v.zoom, modo: modo ?? v.modo };
-    if (zoom === undefined) this.#chequeo.cerrar();
+    if (zoom === undefined) this.#practica.cerrarChequeo();
     try { localStorage.setItem(CLAVE, JSON.stringify(this.#vista)); } catch { /* sin espacio */ }
     this.#dibujar();
   }
@@ -146,24 +117,10 @@ export class PantallaVals {
     this.#cambiar({ zoom: Math.round(zoom * 100) / 100 });
   }
 
-  #preguntar(resumen) {
-    const { mano } = this.#vista;
-    const { compas, ...datos } = resumen;
-    const { desde, hasta } = compas ? { desde: compas, hasta: compas } : this.#vista;
-    this.#chequeo.preguntar({
-      bien: "Así se graba el movimiento bueno. Sigue con esa sensación.",
-      alResponder: (sensacion) => {
-        guardarChequeo({ actividad: "vals", sensacion, desde, hasta, mano, ...datos });
-        this.#espera.mostrarResumen();
-      },
-      acciones: (sensacion) => (compas ? this.#proponerEnCompas(sensacion, compas) : this.#proponer(sensacion)),
-    });
-  }
-
   #proponerEnCompas(sensacion, compas) {
-    const volver = { texto: "Volver al fragmento", hacer: () => this.#espera.volverAlFragmento() };
-    const otra = (texto) => ({ texto, hacer: () => this.#espera.repetir(compas) });
-    const calentar = { texto: "Volver a mano suelta", hacer: () => { this.#espera.volverAlFragmento(); location.hash = "suelta"; } };
+    const volver = { texto: "Volver al fragmento", hacer: () => this.#practica.espera.volverAlFragmento() };
+    const otra = (texto) => ({ texto, hacer: () => this.#practica.espera.repetir(compas) });
+    const calentar = { texto: "Volver a mano suelta", hacer: () => { this.#practica.espera.volverAlFragmento(); location.hash = "suelta"; } };
     if (sensacion === "suelto") return [volver, otra("Repetirlo más")];
     if (sensacion === "algo") return [otra("Repetir más lento"), volver, calentar];
     if (sensacion === "dolor") return [{ ...volver, texto: "Terminar por hoy" }];
@@ -175,10 +132,10 @@ export class PantallaVals {
   /** La tensión decide qué sigue, no los aciertos. */
   #proponer(sensacion) {
     const { desde, hasta, mano } = this.#vista;
-    const repetir = { texto: "Repetir", hacer: () => this.#espera.reiniciar() };
+    const repetir = { texto: "Repetir", hacer: () => this.#practica.espera.reiniciar() };
     const conMetronomo = { texto: "Probar con metrónomo", hacer: () => this.#cambiar({ modo: "metronomo" }) };
     const calentar = { texto: "Volver a mano suelta", hacer: () => { location.hash = "suelta"; } };
-    if (sensacion === "dolor") return [{ texto: "Terminar por hoy", hacer: () => this.#espera.reiniciar() }];
+    if (sensacion === "dolor") return [{ texto: "Terminar por hoy", hacer: () => this.#practica.espera.reiniciar() }];
     if (sensacion === "algo") return [{ ...repetir, texto: "Repetir más lento" }, calentar];
     if (sensacion === "tenso") {
       const opciones = [];
@@ -200,23 +157,12 @@ export class PantallaVals {
     }, repetir, conMetronomo];
   }
 
-  #preguntarPulso(resumen, opciones) {
-    this.#chequeo.preguntar({
-      bien: vaBien(resumen) ? "Suelto y a tempo: puedes subir un poco." : "La mano va bien. Repite a este tempo hasta que las notas y el pulso salgan solos.",
-      alResponder: (sensacion) => {
-        guardarChequeo({ actividad: "vals", sensacion, mano: this.#vista.mano, ...resumen });
-        this.#pulso.mostrarResumen(resumen);
-      },
-      acciones: (sensacion) => this.#proponerTempo(sensacion, resumen, opciones),
-    });
-  }
-
   /** Solo se propone subir el tempo con la mano suelta. */
   #proponerTempo(sensacion, resumen, opciones) {
     const { tempo } = resumen, nuevo = siguienteTempo(tempo, sensacion, vaBien(resumen));
     const tocarA = (valor, texto) => ({
       texto: `${texto} a ${valor}`,
-      hacer: () => { this.#pulso.tempo = valor; this.#pulso.empezar(opciones); },
+      hacer: () => { this.#practica.pulso.tempo = valor; this.#practica.pulso.empezar(opciones); },
     });
     const sinMetronomo = { texto: "Seguir sin metrónomo", hacer: () => this.#cambiar({ modo: "espera" }) };
     const calentar = { texto: "Volver a mano suelta", hacer: () => { location.hash = "suelta"; } };
@@ -245,22 +191,6 @@ export class PantallaVals {
     $("zoom-mas").disabled = zoom >= ZOOM.max;
     for (const opcion of document.getElementsByName("mano")) opcion.checked = opcion.value === mano;
     for (const opcion of document.getElementsByName("modo")) opcion.checked = opcion.value === this.#vista.modo;
-    this.#mostrar();
-  }
-
-  #mostrar() {
-    if (!this.#partitura || $("vals").hidden) return;
-    const { desde, hasta, mano } = this.#vista, clave = `${desde}-${hasta}-${mano}`;
-    this.#partitura.mostrar(this.#vista);
-    const compases = this.#partitura.compases(this.#vista);
-    this.#pasos = agrupar(this.#partitura.notas(this.#vista));
-    this.#lienzo.preparar(compases, this.#pasos);
-    if (this.#conMetronomo) {
-      this.#espera.desactivar();
-      this.#pulso.activar(this.#pasos, compases.map((c) => c.compas), clave);
-    } else {
-      this.#pulso.desactivar();
-      this.#espera.activar(this.#pasos, clave);
-    }
+    this.#practica.ver({ ...this.#vista, clave: `${desde}-${hasta}-${mano}` });
   }
 }

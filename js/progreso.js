@@ -40,7 +40,7 @@ export function resumirDias(chequeos, dias, cuantos = 14) {
 /** Compases que más veces quedaron por repasar en las últimas tomas. */
 export function porRepasar(chequeos, { tomas = 30, cuantos = 5 } = {}) {
   const cuenta = new Map();
-  for (const c of chequeos.filter((c) => c.compases).slice(-tomas))
+  for (const c of chequeos.filter((c) => c.actividad === "vals" && c.compases).slice(-tomas))
     for (const compas of c.compases) cuenta.set(compas, (cuenta.get(compas) ?? 0) + 1);
   return [...cuenta].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, cuantos)
     .map(([compas, veces]) => ({ compas, veces }));

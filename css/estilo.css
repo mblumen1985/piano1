@@ -30,7 +30,7 @@ h3 { font-size: 1rem; color: var(--suave); font-weight: 600; }
 
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
-section:not(.teclado) {
+:where(section:not(.teclado)) {
   background: var(--panel);
   border: 1px solid var(--linea);
   border-radius: 12px;
@@ -44,7 +44,7 @@ section:not(.teclado) {
 #dispositivo { font-weight: 600; margin-top: 4px; }
 #dispositivo:empty { display: none; }
 
-button:not(.ligero) {
+button:not(.ligero, .figura, .enlace) {
   flex: none;
   min-height: 52px;
   padding: 0 26px;
@@ -119,34 +119,51 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 .chequeo .opciones button { min-height: 56px; min-width: 9rem; }
 .cuenta { font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; }
 
+.reto { display: flex; align-items: center; justify-content: space-between; gap: 24px; border-color: var(--acento); }
+.reto > div { display: grid; gap: 4px; }
+.reto h2 { font-size: 1.7rem; }
+#reto-camino, #nivel-nombre { color: var(--acento); font-weight: 600; }
+#tecnica-inicio, #tecnica-nivel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+#caminos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+#caminos section { display: grid; gap: 10px; padding: 16px; }
+#caminos p { color: var(--suave); }
+#caminos ol { list-style: none; padding: 0; display: grid; gap: 6px; }
+button.nivel { display: grid; grid-template-columns: 1.6em 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 12px; text-align: left; background: none; color: var(--tinta); border: 1px solid var(--linea); font-weight: 500; line-height: 1.25; }
+button.nivel.listo { background: #dff0ed; border-color: transparent; }
+button.nivel.toca { border: 2px solid var(--acento); }
+button.nivel small { color: var(--suave); font-weight: 600; }
+.enlace { background: none; border: 0; padding: 8px 0; color: var(--acento); font: inherit; text-decoration: underline; cursor: pointer; }
+.lista { list-style: none; padding: 0; margin-top: 8px; display: grid; gap: 6px; }
+.practica { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
 /* Letra grande: se lee desde el atril. */
-#ejercicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 12px 32px; align-content: start; align-items: start; padding: 20px 28px; }
-#ejercicio > * { grid-column: 1; justify-self: start; }
-#ejercicio > #ejercicio-figura { grid-column: 2; grid-row: 1 / span 9; justify-self: stretch; }
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 12px 32px; align-content: start; align-items: start; padding: 20px 28px; }
+.ficha > * { grid-column: 1; justify-self: start; }
+.ficha > .ficha-figura { grid-column: 2; grid-row: 1 / span 9; justify-self: stretch; }
 #ejercicio-cuenta { color: var(--acento); font-weight: 600; font-size: 1.1rem; }
-#ejercicio-titulo { font-size: 1.9rem; line-height: 1.15; }
-#ejercicio-postura { font-size: 1.15rem; font-weight: 600; }
-#ejercicio-pasos { padding-left: 1.3em; font-size: 1.25rem; display: grid; gap: 8px; }
-#ejercicio-atencion { font-size: 1.1rem; color: var(--suave); }
+.ficha h2 { font-size: 1.9rem; line-height: 1.15; }
+.ficha-postura { font-size: 1.15rem; font-weight: 600; }
+.ficha-pasos { padding-left: 1.3em; font-size: 1.25rem; display: grid; gap: 8px; }
+.ficha-atencion { font-size: 1.1rem; color: var(--suave); }
 #ejercicio-medida { font-size: 1.2rem; font-weight: 600; min-height: 3em; }
 #ejercicio-tiempo { min-width: 12rem; font-variant-numeric: tabular-nums; }
-#ejercicio .opciones { align-self: end; }
-#figura { display: block; width: 100%; padding: 8px; background: var(--fondo); border-radius: 12px; }
-#figura.pausado { opacity: 0.75; }
-#figura svg, #formas svg { display: block; width: 100%; height: auto; }
-#figura-leyenda { text-align: center; font-size: 1.15rem; font-weight: 600; color: var(--acento); min-height: 3em; padding-top: 8px; }
+.ficha .opciones { align-self: end; }
+.figura { display: block; border: 0; cursor: pointer; width: 100%; padding: 8px; background: var(--fondo); border-radius: 12px; }
+.figura.pausado { opacity: 0.75; }
+.figura svg, #formas svg { display: block; width: 100%; height: auto; }
+.figura-leyenda { text-align: center; font-size: 1.15rem; font-weight: 600; color: var(--acento); min-height: 3em; padding-top: 8px; }
 .nota { text-align: center; font-size: 0.85rem; color: var(--suave); }
 
 .grupo-guia:not(:has(> :not([hidden]))) { display: none; }
 #repasar { margin-top: 10px; }
 .tempo { display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 600; min-width: 5.2rem; justify-content: center; font-variant-numeric: tabular-nums; }
-#pulso { align-items: center; }
-#pulso button { min-height: 48px; }
-#tocar { min-width: 8.5rem; }
-#luces { display: flex; gap: 8px; margin-right: 6px; }
-#luces i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--acento); }
-#luces i.encendida { background: var(--acento); }
-#luces i:first-child { width: 22px; height: 22px; margin-block: -2px; }
+.p-pulso { align-items: center; }
+.p-pulso button { min-height: 48px; }
+.p-tocar { min-width: 8.5rem; }
+.p-luces { display: flex; gap: 8px; margin-right: 6px; }
+.p-luces i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--acento); }
+.p-luces i.encendida { background: var(--acento); }
+.p-luces i:first-child { width: 22px; height: 22px; margin-block: -2px; }
 
 .destacado { font-size: 1.25rem; font-weight: 600; margin-top: 6px; }
 .explica { color: var(--suave); max-width: 75ch; margin: 4px 0 12px; }
@@ -166,19 +183,19 @@ button:disabled { opacity: 0.45; cursor: default; }
 .archivo input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
 
 .hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; position: relative; }
-#aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
+.p-aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
 .guia { min-height: 48px; flex-wrap: nowrap; }
 .guia a { color: var(--acento); }
 .grupo-guia { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-#partitura { position: relative; }
+.p-partitura { position: relative; }
 .marca { position: absolute; border-radius: 8px; background: rgb(63 168 156 / 0.2); pointer-events: none; }
 .marca.pausada { background: none; border: 2px dashed var(--acento); }
 .tramo { position: absolute; border: 1px solid rgb(31 107 100 / 0.5); border-radius: 10px; background: rgb(63 168 156 / 0.09); pointer-events: none; }
-#menu-compas {
+.p-menu-compas {
   position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100% - 16px);
   padding: 10px 12px; background: var(--panel); border: 1px solid var(--acento); border-radius: 12px; box-shadow: 0 6px 20px rgb(23 48 46 / 0.2);
 }
-#menu-compas strong { padding: 0 6px; }
+.p-menu-compas strong { padding: 0 6px; }
 .marca.duda { background: rgb(214 158 46 / 0.28); }
 .bien path { fill: #1f7a70; stroke: #1f7a70; }
 .repasar path { fill: #9a6200; stroke: #9a6200; }
@@ -200,13 +217,14 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 @media (max-width: 720px) {
   #estado { flex-direction: column; align-items: stretch; }
-  .lecturas { grid-template-columns: 1fr; }
+  .lecturas, #caminos { grid-template-columns: 1fr; }
+  .reto { flex-direction: column; align-items: stretch; }
   .guia { flex-wrap: wrap; }
   .grupo-guia { flex: 0 1 auto; justify-content: flex-start; }
   .segmentos { max-width: 100%; }
   .segmentos span { padding: 0 12px; }
   .toma { grid-template-columns: 1fr; gap: 6px; }
-  #ejercicio { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-  #ejercicio > #ejercicio-figura { grid-column: 1; grid-row: auto; }
+  .ficha { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .ficha > .ficha-figura { grid-column: 1; grid-row: auto; }
   nav { flex-wrap: wrap; }
 }

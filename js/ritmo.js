@@ -27,7 +27,8 @@ export function programar(pasos, compases, pulsosPorCompas, vueltas = 1) {
 
 export class Toma {
   /** inicio: instante (ms) del primer pulso; tempo: negras por minuto. */
-  constructor(eventos, { inicio, tempo }) {
+  constructor(eventos, { inicio, tempo, medirSuelta = false }) {
+    this.medirSuelta = medirSuelta;
     this.pulso = 60000 / tempo;
     this.ventana = Math.max(180, this.pulso * 0.45);
     this.eventos = eventos.map(({ paso, pulso }) => ({
@@ -52,8 +53,19 @@ export class Toma {
       return null;
     }
     mejor.pendientes.delete(nota);
-    mejor.golpes.push({ tiempo, fuerza });
+    mejor.golpes.push({ nota, tiempo, fuerza, fin: null });
     return mejor.pendientes.size ? null : mejor;
+  }
+
+  soltar(nota, tiempo) {
+    for (const e of this.eventos) for (const g of e.golpes) if (g.nota === nota && g.fin === null && g.tiempo < tiempo) g.fin = tiempo;
+  }
+
+  /** Parte de los pasos en que se soltó la tecla sin pasarse de lo escrito. */
+  #sueltas() {
+    const medidos = this.eventos.filter((e) => e.golpes.length && e.golpes.every((g) => g.fin !== null));
+    const aTiempo = medidos.filter((e) => e.golpes.every((g) => g.fin - g.tiempo <= e.paso.duracion * this.pulso * 1.25));
+    return medidos.length ? aTiempo.length / medidos.length : 0;
   }
 
   /** Pasos cuyo momento ya pasó sin completarse; cada uno se avisa una vez. */
@@ -85,6 +97,7 @@ export class Toma {
       pulso: desvios.length ? desvios.filter((d) => Math.abs(d.desvio) <= tolerancia).length / desvios.length : 0,
       tendencia: tendencia(desvios.map((d) => d.desvio), tolerancia),
       fuerza: golpes.length ? Math.round(media(golpes.map((g) => g.fuerza))) : 0,
+      ...(this.medirSuelta && { sueltas: this.#sueltas() }),
       fuertes: unicos(golpes.filter((g) => g.fuerza >= FUERTE).map((g) => g.compas)),
     };
   }
@@ -99,7 +112,8 @@ function tendencia(desvios, tolerancia) {
   return cambio < 0 ? "corre" : "frena";
 }
 
-export const vaBien = ({ total, limpios, pulso }) => total > 0 && limpios / total >= 0.9 && pulso >= 0.7;
+export const vaBien = ({ total, limpios, pulso, sueltas = 1 }) =>
+  total > 0 && limpios / total >= 0.9 && pulso >= 0.7 && sueltas >= 0.8;
 
 export const TEMPO = { min: 30, max: 240, inicial: 50 };
 

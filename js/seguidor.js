@@ -11,7 +11,7 @@ export const recorrido = (compases) =>
 /**
  * Agrupa las notas dibujadas en pasos: todo lo que suena a la vez.
  * nota: { compas, tiempo, midi, gracia, ligada, adorno }
- * paso: { compas, tiempo, notas: Set<midi>, libres: Set<midi>, dibujos: nota[] }
+ * paso: { compas, tiempo, duracion, notas: Set<midi>, libres: Set<midi>, dibujos: nota[] }
  *
  * "libres" son las notas de adorno: se aceptan, pero no se exigen.
  */
@@ -23,7 +23,7 @@ export function agrupar(notas) {
     if (!tocados.includes(nota.compas)) continue;
     const clave = nota.compas * 1000 + Math.round(nota.tiempo * 24) / 24;
     if (!pasos.has(clave))
-      pasos.set(clave, { clave, compas: nota.compas, tiempo: nota.tiempo, notas: new Set(), libres: new Set(), dibujos: [] });
+      pasos.set(clave, { clave, compas: nota.compas, tiempo: nota.tiempo, duracion: nota.duracion, notas: new Set(), libres: new Set(), dibujos: [] });
     const paso = pasos.get(clave);
     if (nota.gracia || nota.ligada) paso.libres.add(nota.midi);
     else {

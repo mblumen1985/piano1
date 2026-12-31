@@ -34,10 +34,8 @@ export class Partitura {
     });
   }
 
-  async cargar(url) {
-    const respuesta = await fetch(url);
-    if (!respuesta.ok) throw new Error(`No se pudo descargar la partitura (${respuesta.status})`);
-    await this.#osmd.load(await respuesta.text());
+  async cargar(musicxml) {
+    await this.#osmd.load(musicxml);
   }
 
   /** mano: "izquierda" | "derecha" | "juntas" */
@@ -69,6 +67,7 @@ export class Partitura {
                 compas,
                 tiempo: origen.Timestamp.RealValue * 4,
                 midi: nota.halfTone + AJUSTE_MIDI,
+                duracion: nota.Length.RealValue * 4,
                 gracia: origen.IsGrace,
                 ligada: Boolean(nota.NoteTie && nota.NoteTie.StartNote !== nota),
                 adorno: Boolean(origen.OrnamentContainer),

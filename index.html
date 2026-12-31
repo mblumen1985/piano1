@@ -5,44 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css?v=709ca902c2">
+  <link rel="stylesheet" href="css/estilo.css?v=3a5b133724">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=4ee9389516",
+    "./js/app.js": "./js/app.js?v=69e75b0784",
+    "./js/caminos.js": "./js/caminos.js?v=70c5fadf62",
     "./js/chequeo.js": "./js/chequeo.js?v=13938b0e65",
     "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
-    "./js/ejercicios.js": "./js/ejercicios.js?v=1b13ccae9c",
-    "./js/espera.js": "./js/espera.js?v=0402cf85fd",
-    "./js/figuras.js": "./js/figuras.js?v=4d3704c7d1",
+    "./js/ejercicios.js": "./js/ejercicios.js?v=e800e2d90f",
+    "./js/espera.js": "./js/espera.js?v=c48d89e094",
+    "./js/figuras.js": "./js/figuras.js?v=e9f7db9015",
     "./js/fragmentos.js": "./js/fragmentos.js?v=3c989186dc",
-    "./js/lienzo.js": "./js/lienzo.js?v=d1bf4d1034",
+    "./js/lienzo.js": "./js/lienzo.js?v=e75abb7f41",
     "./js/medidas.js": "./js/medidas.js?v=2587bae4df",
     "./js/metronomo.js": "./js/metronomo.js?v=b2f3de5d6d",
     "./js/midi.js": "./js/midi.js?v=9fca03ca41",
+    "./js/musicxml.js": "./js/musicxml.js?v=ac9a3a224a",
     "./js/notas.js": "./js/notas.js?v=3f54f75671",
-    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=f98a30a284",
-    "./js/partitura.js": "./js/partitura.js?v=9236490bbc",
-    "./js/progreso.js": "./js/progreso.js?v=6950708de7",
+    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=51ecb14f83",
+    "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=fb09c9e4be",
+    "./js/partitura.js": "./js/partitura.js?v=d586a0ef01",
+    "./js/practica.js": "./js/practica.js?v=598eccb677",
+    "./js/progreso.js": "./js/progreso.js?v=2b50715949",
     "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
-    "./js/pulso.js": "./js/pulso.js?v=66c8703f31",
+    "./js/pulso.js": "./js/pulso.js?v=014ea6463c",
     "./js/registro.js": "./js/registro.js?v=8a3fdc15c2",
-    "./js/ritmo.js": "./js/ritmo.js?v=2b981de7b9",
-    "./js/seguidor.js": "./js/seguidor.js?v=fdc3c45e3e",
-    "./js/suelta.js": "./js/suelta.js?v=635a9b08a9",
+    "./js/ritmo.js": "./js/ritmo.js?v=1ce7f383b0",
+    "./js/seguidor.js": "./js/seguidor.js?v=726cdbd980",
+    "./js/suelta.js": "./js/suelta.js?v=1d20359088",
     "./js/teclado.js": "./js/teclado.js?v=1db1e7c2e1",
-    "./js/vals.js": "./js/vals.js?v=b071770745"
+    "./js/tecnica.js": "./js/tecnica.js?v=e37562d73c",
+    "./js/vals.js": "./js/vals.js?v=1d55072c44"
   }
 }
 </script>
-  <script type="module" src="js/app.js?v=4ee9389516"></script>
+  <script type="module" src="js/app.js?v=69e75b0784"></script>
 </head>
 <body>
   <header>
     <h1>Piano suelto</h1>
     <nav>
       <a href="#suelta">Mano suelta</a>
+      <a href="#tecnica">Técnica</a>
       <a href="#vals">Vals del Minuto</a>
       <a href="#progreso">Progreso</a>
       <a href="#conexion">Conexión</a>
@@ -51,18 +57,18 @@
   </header>
 
   <main id="suelta" hidden>
-    <section id="ejercicio">
+    <section id="ejercicio" class="ficha">
       <p id="ejercicio-cuenta"></p>
       <h2 id="ejercicio-titulo"></h2>
-      <div id="ejercicio-figura">
-        <button id="figura" type="button"></button>
-        <p id="figura-leyenda"></p>
+      <div id="ejercicio-figura" class="ficha-figura">
+        <button id="figura" class="figura" type="button"></button>
+        <p id="figura-leyenda" class="figura-leyenda"></p>
         <div id="formas"></div>
         <p class="nota">Toca el dibujo para pausarlo.</p>
       </div>
-      <p id="ejercicio-postura"></p>
-      <ol id="ejercicio-pasos"></ol>
-      <p id="ejercicio-atencion"></p>
+      <p id="ejercicio-postura" class="ficha-postura"></p>
+      <ol id="ejercicio-pasos" class="ficha-pasos"></ol>
+      <p id="ejercicio-atencion" class="ficha-atencion"></p>
       <button id="ejercicio-tiempo" class="ligero" type="button"></button>
       <p id="ejercicio-medida" aria-live="polite"></p>
       <div class="opciones">
@@ -71,6 +77,7 @@
         <button id="ejercicio-anterior" class="ligero" type="button">Anterior</button>
       </div>
     </section>
+    <p id="suelta-breve" class="explica" hidden>Hoy va la versión corta. <button id="suelta-completa" class="enlace" type="button">Hacer los 9 ejercicios</button></p>
     <section id="chequeo-suelta" aria-live="polite"></section>
     <p class="creditos">
       Si algo duele, para. Textos propios, a partir de ideas generales de estas fuentes. Para profundizar, en inglés:
@@ -78,6 +85,59 @@
       <a href="https://fundamentals-of-piano-practice.readthedocs.io/">Fundamentals of Piano Practice, de Chuan C. Chang</a> y
       <a href="https://archive.org/details/naturalpianotech02breiuoft">Natural Piano-Technic, de Rudolf Breithaupt (1909)</a>.
     </p>
+  </main>
+
+  <main id="tecnica" hidden>
+    <div id="tecnica-inicio">
+      <section class="reto">
+        <div>
+          <p id="reto-camino"></p>
+          <h2 id="reto-titulo"></h2>
+          <p id="reto-idea" class="explica"></p>
+        </div>
+        <button id="reto-empezar" type="button">Empezar</button>
+      </section>
+      <div id="caminos"></div>
+      <p class="creditos">
+        Cinco minutos al día bastan. Un nivel queda listo cuando lo tocas suelto y parejo a su tempo con cada mano:
+        el mismo día si te sale sin tropiezos; si no, en dos días distintos.
+      </p>
+    </div>
+    <div id="tecnica-nivel" hidden>
+      <div class="barra">
+        <button id="nivel-volver" class="ligero" type="button">‹ Caminos</button>
+        <fieldset class="segmentos">
+          <legend>Mano</legend>
+          <label><input type="radio" name="mano-tecnica" value="izquierda"><span>Izquierda</span></label>
+          <label><input type="radio" name="mano-tecnica" value="derecha"><span>Derecha</span></label>
+        </fieldset>
+        <fieldset class="segmentos">
+          <legend>Modo</legend>
+          <label><input type="radio" name="modo-tecnica" value="espera"><span>Te espera</span></label>
+          <label><input type="radio" name="modo-tecnica" value="metronomo"><span>Metrónomo</span></label>
+        </fieldset>
+        <button id="nivel-movimiento" class="ligero" type="button">Ver el movimiento</button>
+        <div class="grupo">
+          <button id="nivel-zoom-menos" class="ligero" type="button" aria-label="Reducir">−</button>
+          <button id="nivel-zoom-mas" class="ligero" type="button" aria-label="Ampliar">+</button>
+        </div>
+      </div>
+      <p id="nivel-nombre"></p>
+      <section id="nivel-explicacion" class="ficha">
+        <div class="ficha-figura">
+          <button id="nivel-figura" class="figura" type="button"></button>
+          <p id="nivel-leyenda" class="figura-leyenda"></p>
+          <p class="nota">Toca el dibujo para pausarlo.</p>
+        </div>
+        <h2 id="nivel-titulo"></h2>
+        <p id="nivel-idea" class="ficha-postura"></p>
+        <ol id="nivel-pasos" class="ficha-pasos"></ol>
+        <p id="nivel-atencion" class="ficha-atencion"></p>
+        <p id="nivel-meta" class="ficha-atencion"></p>
+        <button id="nivel-tocar" type="button">Tocar</button>
+      </section>
+      <div id="practica-tecnica"></div>
+    </div>
   </main>
 
   <main id="vals" hidden>
@@ -108,33 +168,7 @@
       <label>al <input id="hasta" type="number" min="1" required></label>
       <button class="ligero">Mostrar</button>
     </form>
-    <div class="barra guia">
-      <p><span id="mensaje" aria-live="polite"></span> <a id="conecta" href="#conexion">Conecta el piano</a></p>
-      <div id="pulso" class="grupo-guia" hidden>
-        <div id="luces" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button id="sonido" class="ligero" type="button"></button>
-        <button id="tempo-menos" class="ligero" type="button" aria-label="Más lento">−</button>
-        <p class="tempo"><span aria-hidden="true">♩ =</span> <output id="tempo" aria-label="Negras por minuto"></output></p>
-        <button id="tempo-mas" class="ligero" type="button" aria-label="Más rápido">+</button>
-        <button id="tocar" type="button">Empezar</button>
-      </div>
-      <div class="grupo-guia">
-        <button id="salir-compas" class="ligero" type="button" hidden>Volver al fragmento</button>
-        <button id="pausa" class="ligero" type="button" hidden>Pausa</button>
-        <button id="reiniciar" class="ligero" type="button" hidden>Volver a empezar</button>
-      </div>
-    </div>
-    <section id="chequeo-vals" aria-live="polite"></section>
-    <div class="hoja">
-      <div id="menu-compas" role="group" aria-labelledby="compas-nombre" hidden>
-        <strong id="compas-nombre"></strong>
-        <button id="compas-repetir" type="button">Repetir este compás</button>
-        <button id="compas-seguir" class="ligero" type="button">Seguir desde aquí</button>
-        <button id="compas-cerrar" class="ligero" type="button" aria-label="Cerrar">✕</button>
-      </div>
-      <p id="aviso-partitura" aria-live="polite"></p>
-      <div id="partitura" data-obra="partituras/vals-del-minuto.musicxml?v=94809d43e4"></div>
-    </div>
+    <div id="practica-vals" data-obra="partituras/vals-del-minuto.musicxml?v=94809d43e4"></div>
     <p class="creditos">
       Vals Op. 64 n.º 1 de Fryderyk Chopin. Partitura digital de
       <a href="https://chopinscores.org">The Fryderyk Chopin Institute</a>, a partir de la primera edición de París,
@@ -155,6 +189,10 @@
         <thead><tr><th scope="col">Compases</th><th scope="col">Izquierda</th><th scope="col">Derecha</th><th scope="col">Juntas</th></tr></thead>
         <tbody id="filas-vals"></tbody>
       </table></div>
+    </section>
+    <section>
+      <h2>Técnica</h2>
+      <ul id="progreso-tecnica" class="lista"></ul>
     </section>
     <section>
       <h2>Compases que más repasas</h2>
@@ -257,5 +295,34 @@
     </ol>
   </main>
 
+  <template id="plantilla-practica">
+    <div class="barra guia">
+      <p><span class="p-mensaje" aria-live="polite"></span> <a class="p-conecta" href="#conexion">Conecta el piano</a></p>
+      <div class="p-pulso grupo-guia" hidden>
+        <div class="p-luces" aria-hidden="true"></div>
+        <button class="p-sonido ligero" type="button"></button>
+        <button class="p-tempo-menos ligero" type="button" aria-label="Más lento">−</button>
+        <p class="tempo"><span aria-hidden="true">♩ =</span> <output class="p-tempo" aria-label="Negras por minuto"></output></p>
+        <button class="p-tempo-mas ligero" type="button" aria-label="Más rápido">+</button>
+        <button class="p-tocar" type="button">Empezar</button>
+      </div>
+      <div class="grupo-guia">
+        <button class="p-salir-compas ligero" type="button" hidden>Volver al fragmento</button>
+        <button class="p-pausa ligero" type="button" hidden>Pausa</button>
+        <button class="p-reiniciar ligero" type="button" hidden>Volver a empezar</button>
+      </div>
+    </div>
+    <section class="p-chequeo" aria-live="polite"></section>
+    <div class="hoja">
+      <div class="p-menu-compas" role="group" aria-label="Compás elegido" hidden>
+        <strong class="p-compas-nombre"></strong>
+        <button class="p-compas-repetir" type="button">Repetir este compás</button>
+        <button class="p-compas-seguir ligero" type="button">Seguir desde aquí</button>
+        <button class="p-compas-cerrar ligero" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="p-aviso-partitura" aria-live="polite"></p>
+      <div class="p-partitura"></div>
+    </div>
+  </template>
 </body>
 </html>
