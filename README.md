@@ -2,7 +2,7 @@
 
 App web en español para practicar piano sin tensión. Se abre en Chrome (Android o escritorio) y escucha un piano digital conectado por USB mediante Web MIDI.
 
-**Estado:** Fase 1, paso 1: conexión con el piano.
+**Estado:** Fase 1, paso 2: conexión con el piano y partitura del Vals Op. 64 n.º 1, por fragmentos y manos separadas.
 
 - Sin instalación, cuentas ni servidores: lo que tocas no sale de tu equipo.
 - Sin compilación: HTML, CSS y módulos de JavaScript.
@@ -21,3 +21,8 @@ Abre `http://localhost:8000` en Chrome. Web MIDI exige HTTPS o `localhost`.
 node --test tests/*.test.mjs      # lógica
 python3 tests/navegador.py        # interfaz, con un piano simulado (requiere Playwright)
 ```
+
+## Créditos
+
+- **Partitura:** Fryderyk Chopin, Vals Op. 64 n.º 1. Edición digital de [The Fryderyk Chopin Institute](https://github.com/pl-wnifc/humdrum-chopin-first-editions), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), a partir de la primera edición de París (Brandus). Los cambios están en `herramientas/convertir_vals.py`.
+- **Dibujo de la partitura:** [OpenSheetMusicDisplay](https://opensheetmusicdisplay.org) 3.0.0, BSD-3-Clause.

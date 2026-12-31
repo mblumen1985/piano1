@@ -6,15 +6,55 @@
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/estilo.css">
+  <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
   <header>
     <h1>Piano suelto</h1>
-    <p>Prueba de conexión</p>
+    <nav>
+      <a href="#vals">Vals del Minuto</a>
+      <a href="#conexion">Conexión</a>
+    </nav>
+    <a id="chip" href="#conexion" data-estado="inicio">Sin piano</a>
   </header>
 
-  <main>
+  <main id="vals" hidden>
+    <div class="barra">
+      <div class="grupo">
+        <button id="anterior" class="ligero" type="button" aria-label="Fragmento anterior">‹</button>
+        <select id="fragmento" aria-label="Fragmento"></select>
+        <button id="siguiente" class="ligero" type="button" aria-label="Fragmento siguiente">›</button>
+      </div>
+      <fieldset class="segmentos">
+        <legend>Mano</legend>
+        <label><input type="radio" name="mano" value="izquierda"><span>Izquierda</span></label>
+        <label><input type="radio" name="mano" value="derecha"><span>Derecha</span></label>
+        <label><input type="radio" name="mano" value="juntas"><span>Juntas</span></label>
+      </fieldset>
+      <div class="grupo">
+        <button id="zoom-menos" class="ligero" type="button" aria-label="Reducir">−</button>
+        <button id="zoom-mas" class="ligero" type="button" aria-label="Ampliar">+</button>
+      </div>
+    </div>
+    <form id="compases" class="barra" hidden>
+      <label>Del compás <input id="desde" type="number" min="1" required></label>
+      <label>al <input id="hasta" type="number" min="1" required></label>
+      <button class="ligero">Mostrar</button>
+    </form>
+    <div class="hoja">
+      <p id="aviso-partitura" aria-live="polite"></p>
+      <div id="partitura"></div>
+    </div>
+    <p class="creditos">
+      Vals Op. 64 n.º 1 de Fryderyk Chopin. Partitura digital de
+      <a href="https://chopinscores.org">The Fryderyk Chopin Institute</a>, a partir de la primera edición de París,
+      con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.
+      Adaptada: convertida a MusicXML, con La bemol en el compás 34 y los acordes de la mano izquierda en su pentagrama. Aún no incluye digitación ni ligaduras de fraseo.
+    </p>
+  </main>
+
+  <main id="conexion" hidden>
     <section id="estado" data-estado="inicio" aria-live="polite">
       <div>
         <h2 id="estado-titulo">Conecta tu piano</h2>
