@@ -239,6 +239,31 @@ with sync_playwright() as p:
     pag.click("nav a[href='#vals']")
     expect(mensaje).to_contain_text("te espera")
 
+    # Guía de prueba: comprueba y anota sola, y recuerda tras recargar.
+    pag = abrir(pantalla="prueba")
+    pag.click("#prueba-conectar")
+    expect(pag.locator("#prueba-estado")).to_have_text("No encuentro el piano")
+    pag.evaluate("simulado.enchufar()")
+    expect(pag.locator("#prueba-estado")).to_have_text("Conectado: CASIO USB-MIDI")
+    expect(pag.locator("#ok-reconexion")).to_have_text("○")
+    pag.evaluate("[21,108,60].forEach(n => simulado.enviar(0x90,n,50)); simulado.enviar(0xb0,64,127)")
+    pag.evaluate("[21,108,60].forEach(n => simulado.enviar(0x80,n,0))")
+    for i, toma in enumerate(("suave", "fuerte", "caida")):
+        pag.click(f"#toma-{toma}")
+        pag.evaluate("b => { for (let i=0;i<7;i++) { simulado.enviar(0x90,60,b+i); simulado.enviar(0x80,60,0); } }", 20 + 30 * i)
+    pag.evaluate("simulado.desenchufar()")
+    expect(pag.locator("#prueba-estado")).to_have_text("No encuentro el piano")
+    pag.evaluate("simulado.enchufar()")
+    texto = ("Piano: CASIO USB-MIDI\nSuave: 20, 21, 22, 23, 24\nFuerte: 50, 51, 52, 53, 54\n"
+             "Caída del brazo: 80, 81, 82, 83, 84\nTecla más grave: sí\nTecla más aguda: sí\n"
+             "Acorde de tres notas: sí\nPedal: sí\nReconexión del cable: sí")
+    assert pag.locator("#resultados").inner_text() == texto, pag.locator("#resultados").inner_text()
+    foto("guia")
+    pag.reload()
+    assert pag.locator("#resultados").inner_text() == texto
+    pag.set_viewport_size({"width": 400, "height": 800})
+    assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
     nav.close()
     assert not errores, errores
 print("Interfaz: todo correcto")

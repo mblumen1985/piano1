@@ -1,12 +1,14 @@
 // Arranque: navegación entre pantallas, piano compartido y pantalla encendida.
 import { Piano } from "./midi.js";
 import { iniciarConexion } from "./conexion.js";
+import { iniciarPrueba } from "./prueba.js";
 import { PantallaVals } from "./vals.js";
 
-const PANTALLAS = ["vals", "conexion"];
+const PANTALLAS = ["vals", "conexion", "prueba"];
 
 const piano = new Piano();
 iniciarConexion(piano);
+iniciarPrueba(piano);
 const vals = new PantallaVals(piano);
 
 function navegar() {

@@ -15,6 +15,7 @@
     <nav>
       <a href="#vals">Vals del Minuto</a>
       <a href="#conexion">Conexión</a>
+      <a href="#prueba">Guía de prueba</a>
     </nav>
     <a id="chip" href="#conexion" data-estado="inicio">Sin piano</a>
   </header>
@@ -87,5 +88,52 @@
       </section>
     </div>
   </main>
+  <main id="prueba" hidden>
+    <section>
+      <h2>Prueba con tu piano</h2>
+      <p>Ve en orden y sin prisa. La app marca sola lo que comprueba y guarda los números.</p>
+    </section>
+    <ol class="pasos">
+      <li>
+        <h3>Conecta el piano</h3>
+        <p>Cierra Synthesia si está abierta. Enciende el piano, conecta el cable a la tablet y acepta el permiso que pide Chrome.</p>
+        <p><strong id="prueba-estado">Sin conectar</strong></p>
+        <button id="prueba-conectar" type="button">Conectar piano</button>
+      </li>
+      <li>
+        <h3>Comprueba las teclas y el pedal</h3>
+        <p><span id="ok-grave">○</span> Toca la tecla más grave.</p>
+        <p><span id="ok-aguda">○</span> Toca la tecla más aguda.</p>
+        <p><span id="ok-acorde">○</span> Mantén un acorde de tres notas.</p>
+        <p><span id="ok-pedal">○</span> Pisa el pedal, si tienes.</p>
+      </li>
+      <li>
+        <h3>Mide la fuerza</h3>
+        <p>Pulsa Empezar y toca cinco notas sueltas. No busques una cifra: solo quiero conocer tu piano.</p>
+        <div class="tomas">
+          <div class="toma"><p>Cinco notas muy suaves</p><button id="toma-suave" class="ligero" type="button">Empezar</button><output id="valores-suave">—</output></div>
+          <div class="toma"><p>Cinco notas fuertes, sin forzar la mano</p><button id="toma-fuerte" class="ligero" type="button">Empezar</button><output id="valores-fuerte">—</output></div>
+          <div class="toma"><p>Cinco caídas del brazo izquierdo: déjalo caer sobre una tecla y suelta enseguida</p><button id="toma-caida" class="ligero" type="button">Empezar</button><output id="valores-caida">—</output></div>
+        </div>
+      </li>
+      <li>
+        <h3>Desconecta y reconecta</h3>
+        <p><span id="ok-reconexion">○</span> Quita el cable, espera un momento y vuelve a ponerlo, sin salir de esta pantalla.</p>
+      </li>
+      <li>
+        <h3>Prueba el Vals</h3>
+        <p>Abre <a href="#vals">Vals del Minuto</a>, elige el fragmento 5–12 y la mano izquierda. Toca muy lento y equivócate una vez a propósito.</p>
+        <p>Fíjate en si las notas se leen bien desde el atril, si la marca avanza al instante y si los colores ayudan o distraen. Prueba también los botones − y +. Después vuelve a esta guía.</p>
+        <p>Si notas dolor o cansancio, para y descansa.</p>
+      </li>
+      <li>
+        <h3>Envíame los resultados</h3>
+        <p>Cópialos o hazle una foto a esta parte, y cuéntame lo que notaste con el Vals.</p>
+        <pre id="resultados"></pre>
+        <button id="copiar" type="button">Copiar resultados</button>
+      </li>
+    </ol>
+  </main>
+
 </body>
 </html>
