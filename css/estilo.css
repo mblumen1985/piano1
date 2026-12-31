@@ -1,0 +1,89 @@
+:root {
+  --fondo: #eef2f1;
+  --panel: #ffffff;
+  --tinta: #17302e;
+  --suave: #55706d;
+  --linea: #cbd8d5;
+  --acento: #1f6b64;
+  --aviso: #8a5200;
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  line-height: 1.45;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 20px 24px 32px;
+}
+
+header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 16px; }
+h1 { font-size: 1.4rem; }
+header p, #estado-ayuda, dt { color: var(--suave); }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1rem; color: var(--suave); font-weight: 600; }
+
+main { display: grid; gap: 16px; }
+
+section:not(.teclado) {
+  background: var(--panel);
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  padding: 18px 20px;
+}
+
+#estado { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+#estado[data-estado="conectado"] h2 { color: var(--acento); }
+#estado:not([data-estado="conectado"], [data-estado="inicio"]) h2 { color: var(--aviso); }
+#estado-ayuda { max-width: 62ch; }
+#dispositivo { font-weight: 600; margin-top: 4px; }
+#dispositivo:empty { display: none; }
+
+button {
+  flex: none;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--acento);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+
+.teclado svg { display: block; width: 100%; height: auto; }
+.tecla { stroke: #6d8582; stroke-width: 1; }
+.blanca { fill: #fff; }
+.negra { fill: #22302f; }
+.pulsada { fill: #3fa89c; }
+.octava { font-size: 8px; text-anchor: middle; fill: #55706d; pointer-events: none; }
+
+.lecturas { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; }
+#ahora { font-size: 2.4rem; font-weight: 600; min-height: 1.45em; white-space: pre-wrap; }
+label { display: flex; justify-content: space-between; }
+output { font-weight: 600; font-variant-numeric: tabular-nums; }
+meter { width: 100%; height: 22px; }
+dl { display: flex; gap: 40px; margin-top: 14px; }
+dd { margin: 0; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+#recientes { list-style: none; padding: 0; margin-top: 8px; columns: 2; column-gap: 32px; min-height: 12em; }
+#recientes li {
+  display: flex;
+  justify-content: space-between;
+  break-inside: avoid;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--linea);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  #estado { flex-direction: column; align-items: stretch; }
+  .lecturas { grid-template-columns: 1fr; }
+}

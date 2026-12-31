@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piano suelto</title>
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Piano suelto</h1>
+    <p>Prueba de conexión</p>
+  </header>
+
+  <main>
+    <section id="estado" data-estado="inicio" aria-live="polite">
+      <div>
+        <h2 id="estado-titulo">Conecta tu piano</h2>
+        <p id="estado-ayuda">Enciende el piano, conecta el cable USB a la tablet y toca el botón. Chrome te pedirá permiso.</p>
+        <p id="dispositivo"></p>
+      </div>
+      <button id="conectar" type="button">Conectar piano</button>
+    </section>
+
+    <section class="teclado" id="teclado"></section>
+
+    <div class="lecturas">
+      <section class="principal">
+        <h3>Suena ahora</h3>
+        <p id="ahora">—</p>
+        <label for="fuerza">Fuerza de la última nota <output id="fuerza-numero">—</output></label>
+        <meter id="fuerza" min="0" max="127" value="0"></meter>
+        <dl>
+          <div><dt>Pedal</dt><dd id="pedal">Suelto</dd></div>
+          <div><dt>Notas recibidas</dt><dd id="total">0</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3>Últimas notas y su fuerza</h3>
+        <ol id="recientes"></ol>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
