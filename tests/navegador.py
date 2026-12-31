@@ -3,7 +3,7 @@
 Uso: python3 tests/navegador.py [sección...]   (sin argumentos, todas)
 CAPTURAS=carpeta guarda imágenes.
 """
-import functools, http.server, os, pathlib, re, sys, threading
+import functools, http.server, json, os, pathlib, re, sys, threading
 import xml.etree.ElementTree as ET
 from playwright.sync_api import sync_playwright, expect
 
@@ -158,7 +158,7 @@ def partitura():
     pag.wait_for_selector("#partitura svg")
     assert compases() == (list(range(5, 13)), 1), compases()
     foto(pag, "izquierda")
-    pag.get_by_text("Juntas", exact=True).click()
+    pag.locator("#vals").get_by_text("Juntas", exact=True).click()
     assert compases() == (list(range(5, 13)), 2), compases()
     foto(pag, "juntas")
     antes = altura()
@@ -181,13 +181,13 @@ def partitura():
     pag.reload()
     pag.wait_for_selector("#partitura svg")
     assert compases() == (list(range(33, 38)), 2)
-    pag.get_by_text("Derecha", exact=True).click()
+    pag.locator("#vals").get_by_text("Derecha", exact=True).click()
     pag.select_option("#fragmento", "9")
     foto(pag, "trino")
-    pag.get_by_text("Izquierda", exact=True).click()
+    pag.locator("#vals").get_by_text("Izquierda", exact=True).click()
     pag.select_option("#fragmento", "4")
     foto(pag, "izquierda-29")
-    pag.get_by_text("Juntas", exact=True).click()
+    pag.locator("#vals").get_by_text("Juntas", exact=True).click()
     pag.select_option("#fragmento", "7")
     foto(pag, "adornos")
     pag.set_viewport_size({"width": 400, "height": 800})
@@ -242,7 +242,7 @@ def fragmentos(etiqueta, partes):
     pag.evaluate("simulado.enchufar()")
     mensaje = pag.locator("#mensaje")
     # Todos los fragmentos, con cada mano y juntas, se completan sin fallos.
-    pag.get_by_text(etiqueta, exact=True).click()
+    pag.locator("#vals").get_by_text(etiqueta, exact=True).click()
     for i in range(16):
         pag.select_option("#fragmento", str(i))
         desde, hasta = map(int, re.match(r"(\d+)–(\d+)", pag.locator("#fragmento option:checked").inner_text()).groups())
@@ -464,7 +464,152 @@ def compas():
     expect(pag.locator("#compas-repetir")).to_be_hidden()
 
 
+TOCAR_A_TEMPO = """async ([pasos, tempo, desvios, fuerza]) => {
+  const p = document.querySelector('#partitura');
+  delete p.dataset.inicio;
+  document.querySelector('[data-pulsar]').click();
+  while (!p.dataset.inicio) await new Promise(r => setTimeout(r, 5));
+  const inicio = +p.dataset.inicio, e = simulado.entrada();
+  await Promise.all(pasos.map(([pulso, notas], i) => new Promise(r => {
+    const t = inicio + pulso * 60000 / tempo + (desvios[i % desvios.length] ?? 0);
+    setTimeout(() => { for (const n of notas) {
+      e.onmidimessage({ data: Uint8Array.from([0x90, n, fuerza]), timeStamp: t });
+      e.onmidimessage({ data: Uint8Array.from([0x80, n, 0]), timeStamp: t + 50 }); } r(); }, t - performance.now());
+  })));
+}"""
+
+
+def metronomo():
+    """Pulso, análisis, propuestas de tempo y repetición de un compás."""
+    pag = abrir("""localStorage.vals ??= JSON.stringify({ desde: 5, hasta: 6, mano: 'izquierda', modo: 'metronomo' });
+      localStorage.tempos ??= JSON.stringify({ '5-6-izquierda': 200 });""" + CON_PERMISO, pantalla="vals")
+    pag.wait_for_selector("#partitura svg")
+    pag.evaluate("simulado.enchufar()")
+    mensaje, tempo = pag.locator("#mensaje"), pag.locator("#tempo")
+    boton = lambda t: pag.get_by_role("button", name=t, exact=True)
+    vals = [[i, n] for i, n in enumerate(pasos(5, 6, [1]))]
+
+    def toma(texto, notas, desvios=(0,), fuerza=60, a=200):
+        boton(texto).evaluate("b => { document.querySelectorAll('[data-pulsar]').forEach(x => delete x.dataset.pulsar); b.dataset.pulsar = 1; }")
+        pag.evaluate(TOCAR_A_TEMPO, [notas, a, list(desvios), fuerza])
+
+    expect(tempo).to_have_text("200")
+    expect(pag.locator("#pausa")).to_be_hidden()
+    foto(pag, "metronomo")
+    toma("Empezar", vals)
+    expect(pag.locator("#chequeo-vals")).to_be_visible()
+    expect(boton("Empezar")).to_be_visible()
+    responder(pag, "Suelto")
+    expect(mensaje).to_have_text("Notas: 6 de 6. Pulso parejo.")
+    foto(pag, "metronomo-fin")
+
+    # Suelto y bien: sube. Con tensión nunca sube, aunque todo esté bien.
+    toma("Subir a 214", vals, a=214)
+    expect(tempo).to_have_text("214")
+    responder(pag, "Algo tenso")
+    expect(pag.locator("#chequeo-vals")).not_to_contain_text("Subir")
+    toma("Bajar a 192", vals[:3] + vals[4:], fuerza=100, a=192)
+    responder(pag, "Suelto")
+    expect(mensaje).to_have_text("Notas: 5 de 6. Pulso parejo. Para repasar: compás 6. Sonó fuerte en compases 5 y 6: fíjate si ahí aprietas.")
+    expect(pag.locator("#chequeo-vals")).not_to_contain_text("Subir")
+    boton("Seguir sin metrónomo").click()
+    expect(mensaje).to_contain_text("te espera")
+    expect(pag.locator("#pulso")).to_be_hidden()
+
+    # Un compás en bucle: cinco vueltas y pregunta.
+    pag.locator("#vals").get_by_text("Metrónomo", exact=True).click()
+    caja = pag.locator("[id^='osmd-m4-']").first.bounding_box()
+    pag.mouse.click(caja["x"] + caja["width"] * 0.7, caja["y"] + caja["height"] / 2)
+    c5 = pasos(5, 5, [1])
+    toma("Repetir este compás", [[v * 3 + i, n] for v in range(5) for i, n in enumerate(c5)], a=192)
+    responder(pag, "Suelto")
+    expect(mensaje).to_have_text("Notas: 15 de 15. Pulso parejo.")
+
+    # Girar la tablet a mitad de la toma no la detiene.
+    boton("Empezar").evaluate("b => { b.dataset.pulsar = 1; }")
+    pag.evaluate("setTimeout(() => { window.antes = document.querySelector('#partitura svg'); }, 0)")
+    pag.evaluate(f"a => {{ window.toma = ({TOCAR_A_TEMPO})(a); }}", [vals, 192, [0], 60])
+    pag.wait_for_function("document.querySelector('#mensaje').textContent === 'Compás 5'")
+    pag.set_viewport_size({"width": 800, "height": 1100})
+    pag.evaluate("window.toma")
+    responder(pag, "Suelto")
+    expect(mensaje).to_have_text("Notas: 6 de 6. Pulso parejo.")
+    assert pag.evaluate("!window.antes.isConnected")  # sí se redibujó
+    pag.set_viewport_size({"width": 1205, "height": 753})
+    pag.wait_for_timeout(300)
+
+    # Detener, sin notas y salir de la pantalla.
+    boton("Empezar").click()
+    boton("Detener").click()
+    expect(boton("Empezar")).to_be_visible()
+    boton("Empezar").click()
+    expect(mensaje).to_contain_text("No recibí ninguna nota")
+    expect(pag.locator("#chequeo-vals")).to_be_hidden()
+    boton("Empezar").click()
+    pag.click("nav a[href='#progreso']")
+    pag.click("nav a[href='#vals']")
+    expect(boton("Empezar")).to_be_visible()
+    pag.wait_for_function(LEER + """.then(c => c.length === 5 && c.every(x => x.modo === "metronomo") && c[0].tempo === 200
+      && c[0].pulso === 1 && c[2].fuertes.join() === "5,6" && c[3].desde === 5 && c[3].hasta === 5)""")
+    pag.set_viewport_size({"width": 400, "height": 800})
+    pag.wait_for_function("document.documentElement.scrollWidth <= innerWidth")
+
+
+def progreso():
+    """Historial de la versión anterior, tablas, copia y recuperación."""
+    pag = abrir(CON_PERMISO, pantalla="conexion")
+    pag.goto(f"{URL}README.md")  # página sin la app: crea el historial como lo dejó la versión 1
+    pag.evaluate("""() => new Promise((bien, mal) => {
+      indexedDB.deleteDatabase('piano-suelto');
+      const p = indexedDB.open('piano-suelto', 1);
+      p.onupgradeneeded = () => p.result.createObjectStore('chequeos', { keyPath: 'id', autoIncrement: true });
+      p.onerror = mal;
+      p.onsuccess = () => { const t = p.result.transaction('chequeos', 'readwrite'), a = t.objectStore('chequeos'), hoy = new Date();
+        const v = { actividad: 'vals', desde: 5, hasta: 12, mano: 'izquierda', total: 24 };
+        a.add({ fecha: new Date(hoy - 864e5).toISOString(), ...v, modo: 'espera', sensacion: 'tenso', limpios: 20, compases: [7, 9] });
+        a.add({ fecha: new Date(hoy - 2000).toISOString(), ...v, modo: 'espera', sensacion: 'suelto', limpios: 23, compases: [7] });
+        a.add({ fecha: new Date(hoy - 1000).toISOString(), ...v, modo: 'metronomo', tempo: 54, pulso: 0.9, sensacion: 'suelto', limpios: 24, compases: [] });
+        t.oncomplete = () => { p.result.close(); bien(); }; };
+    })""")
+    pag.goto(f"{URL}#progreso")
+    hoy = pag.locator("#resumen-hoy")
+    expect(hoy).to_have_text("Suelto en 2 de 2 chequeos.")
+    expect(pag.locator("#filas-dias tr")).to_have_count(2)
+    celda = pag.get_by_role("button", name="Practicar 5–12, izquierda: Suelto · 54")
+    expect(celda).to_be_visible()
+    foto(pag, "progreso")
+    with pag.expect_download() as d: pag.click("#exportar")
+    copia = d.value.path().read_text()
+    assert len(json.loads(copia)["chequeos"]) == 3
+    expect(pag.locator("#ultima-copia")).to_contain_text("Última copia")
+    archivo = lambda t: {"name": "c.json", "mimeType": "application/json", "buffer": t.encode()}
+    pag.set_input_files("#importar", archivo(copia))
+    expect(pag.locator("#aviso-copia")).to_have_text("Ya tenías todo lo de esa copia.")
+    pag.set_input_files("#importar", archivo("{}"))
+    expect(pag.locator("#aviso-copia")).to_have_text("El archivo no es una copia de esta app.")
+    pag.get_by_role("button", name="Compás 7 · 2 veces").click()
+    expect(pag.locator("#vals")).to_be_visible()
+    pag.wait_for_selector("#partitura svg")
+    expect(pag.locator("#desde")).to_have_value("7")
+    pag.click("nav a[href='#progreso']")
+    celda.click()
+    expect(pag.locator("#fragmento option:checked")).to_contain_text("5–12")
+    pag.wait_for_function("document.querySelectorAll('#partitura [id^=osmd-m]').length >= 8")
+    pag.click("nav a[href='#progreso']")
+    pag.set_viewport_size({"width": 400, "height": 800})
+    assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    # En una tablet vacía, la copia lo recupera todo.
+    otra = abrir(CON_PERMISO, pantalla="progreso")
+    expect(otra.locator("#resumen-hoy")).to_have_text("Todavía no has practicado hoy.")
+    expect(otra.locator("#exportar")).to_be_disabled()
+    otra.set_input_files("#importar", archivo(copia))
+    expect(otra.locator("#aviso-copia")).to_have_text("Copia recuperada: 3 chequeos añadidos.")
+    expect(otra.locator("#resumen-hoy")).to_contain_text("Suelto en 2 de 2")
+
+
 SECCIONES = {
+    "metronomo": metronomo, "progreso": progreso,
     "compas": compas,
     "versiones": versiones,
     "conexion": conexion, "partitura": partitura, "espera": espera, "guia": guia, "suelta": suelta, "tension": tension,

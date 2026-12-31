@@ -104,7 +104,7 @@ nav a[aria-current] { color: var(--acento); font-weight: 600; box-shadow: inset 
 .ligero { min-width: 52px; font-weight: 600; cursor: pointer; }
 .grupo .ligero { font-size: 1.4rem; line-height: 1; }
 .ligero:disabled { opacity: 0.4; cursor: default; }
-select { width: 22rem; min-width: 0; flex: 0 1 auto; }
+select { width: 17.5rem; min-width: 0; flex: 0 1 auto; }
 input[type="number"] { width: 5.5rem; margin-left: 6px; }
 
 .segmentos { display: flex; border: 1px solid var(--linea); border-radius: 10px; padding: 0; background: var(--panel); overflow: hidden; }
@@ -136,6 +136,34 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 #figura svg, #formas svg { display: block; width: 100%; height: auto; }
 #figura-leyenda { text-align: center; font-size: 1.15rem; font-weight: 600; color: var(--acento); min-height: 3em; padding-top: 8px; }
 .nota { text-align: center; font-size: 0.85rem; color: var(--suave); }
+
+.grupo-guia:not(:has(> :not([hidden]))) { display: none; }
+#repasar { margin-top: 10px; }
+.tempo { display: flex; align-items: center; gap: 6px; font-size: 1.25rem; font-weight: 600; min-width: 5.2rem; justify-content: center; font-variant-numeric: tabular-nums; }
+#pulso { align-items: center; }
+#pulso button { min-height: 48px; }
+#tocar { min-width: 8.5rem; }
+#luces { display: flex; gap: 8px; margin-right: 6px; }
+#luces i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--acento); }
+#luces i.encendida { background: var(--acento); }
+#luces i:first-child { width: 22px; height: 22px; margin-block: -2px; }
+
+.destacado { font-size: 1.25rem; font-weight: 600; margin-top: 6px; }
+.explica { color: var(--suave); max-width: 75ch; margin: 4px 0 12px; }
+#progreso section > .explica:last-child { margin: 12px 0 0; }
+.tabla { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+thead th { color: var(--suave); font-size: 0.9rem; }
+tbody th { font-weight: 500; }
+button.celda { min-height: 44px; width: 100%; min-width: 8.5rem; padding: 0 12px; text-align: left; background: none; color: var(--suave); border: 1px solid transparent; font-weight: 500; }
+button.celda.suelto { background: #dff0ed; color: #174f4a; }
+button.celda.algo { background: #f7ecd5; color: #6b4600; }
+button.celda.tenso, button.celda.dolor { background: #f3dcd3; color: #7a2e12; }
+button:disabled { opacity: 0.45; cursor: default; }
+.archivo input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.archivo span { display: flex; align-items: center; min-height: 52px; padding: 0 20px; border: 1px solid var(--linea); border-radius: 10px; font-weight: 600; cursor: pointer; }
+.archivo input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
 
 .hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; position: relative; }
 #aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
@@ -174,6 +202,9 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
   #estado { flex-direction: column; align-items: stretch; }
   .lecturas { grid-template-columns: 1fr; }
   .guia { flex-wrap: wrap; }
+  .grupo-guia { flex: 0 1 auto; justify-content: flex-start; }
+  .segmentos { max-width: 100%; }
+  .segmentos span { padding: 0 12px; }
   .toma { grid-template-columns: 1fr; gap: 6px; }
   #ejercicio { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   #ejercicio > #ejercicio-figura { grid-column: 1; grid-row: auto; }

@@ -2,24 +2,28 @@
 
 const PRIMERA_CASILLA = 36, SEGUNDA_CASILLA = 37;
 
+/** Compases que se tocan, en orden. Con las dos casillas a la vista se va a la segunda. */
+export const recorrido = (compases) =>
+  [PRIMERA_CASILLA - 1, PRIMERA_CASILLA, SEGUNDA_CASILLA].every((c) => compases.includes(c))
+    ? compases.filter((c) => c !== PRIMERA_CASILLA)
+    : compases;
+
 /**
  * Agrupa las notas dibujadas en pasos: todo lo que suena a la vez.
  * nota: { compas, tiempo, midi, gracia, ligada, adorno }
- * paso: { compas, notas: Set<midi>, libres: Set<midi>, dibujos: nota[] }
+ * paso: { compas, tiempo, notas: Set<midi>, libres: Set<midi>, dibujos: nota[] }
  *
  * "libres" son las notas de adorno: se aceptan, pero no se exigen.
  */
 export function agrupar(notas) {
-  const compases = new Set(notas.map((n) => n.compas));
-  // Con las dos casillas a la vista se va a la segunda, como en la repetición.
-  const omitir = compases.has(SEGUNDA_CASILLA) && compases.has(PRIMERA_CASILLA - 1) ? PRIMERA_CASILLA : null;
+  const tocados = recorrido([...new Set(notas.map((n) => n.compas))]);
 
   const pasos = new Map();
   for (const nota of notas) {
-    if (nota.compas === omitir) continue;
+    if (!tocados.includes(nota.compas)) continue;
     const clave = nota.compas * 1000 + Math.round(nota.tiempo * 24) / 24;
     if (!pasos.has(clave))
-      pasos.set(clave, { clave, compas: nota.compas, notas: new Set(), libres: new Set(), dibujos: [] });
+      pasos.set(clave, { clave, compas: nota.compas, tiempo: nota.tiempo, notas: new Set(), libres: new Set(), dibujos: [] });
     const paso = pasos.get(clave);
     if (nota.gracia || nota.ligada) paso.libres.add(nota.midi);
     else {

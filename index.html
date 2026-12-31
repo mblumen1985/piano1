@@ -5,32 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css?v=75dd7d54bb">
+  <link rel="stylesheet" href="css/estilo.css?v=709ca902c2">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=77da52c3a1",
+    "./js/app.js": "./js/app.js?v=4ee9389516",
     "./js/chequeo.js": "./js/chequeo.js?v=13938b0e65",
     "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
     "./js/ejercicios.js": "./js/ejercicios.js?v=1b13ccae9c",
-    "./js/espera.js": "./js/espera.js?v=850df04c35",
+    "./js/espera.js": "./js/espera.js?v=0402cf85fd",
     "./js/figuras.js": "./js/figuras.js?v=4d3704c7d1",
     "./js/fragmentos.js": "./js/fragmentos.js?v=3c989186dc",
+    "./js/lienzo.js": "./js/lienzo.js?v=d1bf4d1034",
     "./js/medidas.js": "./js/medidas.js?v=2587bae4df",
+    "./js/metronomo.js": "./js/metronomo.js?v=b2f3de5d6d",
     "./js/midi.js": "./js/midi.js?v=9fca03ca41",
     "./js/notas.js": "./js/notas.js?v=3f54f75671",
+    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=f98a30a284",
     "./js/partitura.js": "./js/partitura.js?v=9236490bbc",
+    "./js/progreso.js": "./js/progreso.js?v=6950708de7",
     "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
-    "./js/registro.js": "./js/registro.js?v=8c3a5fa489",
-    "./js/seguidor.js": "./js/seguidor.js?v=64e93b63e2",
+    "./js/pulso.js": "./js/pulso.js?v=66c8703f31",
+    "./js/registro.js": "./js/registro.js?v=8a3fdc15c2",
+    "./js/ritmo.js": "./js/ritmo.js?v=2b981de7b9",
+    "./js/seguidor.js": "./js/seguidor.js?v=fdc3c45e3e",
     "./js/suelta.js": "./js/suelta.js?v=635a9b08a9",
     "./js/teclado.js": "./js/teclado.js?v=1db1e7c2e1",
-    "./js/vals.js": "./js/vals.js?v=5962100477"
+    "./js/vals.js": "./js/vals.js?v=b071770745"
   }
 }
 </script>
-  <script type="module" src="js/app.js?v=77da52c3a1"></script>
+  <script type="module" src="js/app.js?v=4ee9389516"></script>
 </head>
 <body>
   <header>
@@ -38,8 +44,8 @@
     <nav>
       <a href="#suelta">Mano suelta</a>
       <a href="#vals">Vals del Minuto</a>
+      <a href="#progreso">Progreso</a>
       <a href="#conexion">Conexión</a>
-      <a href="#prueba">Guía de prueba</a>
     </nav>
     <a id="chip" href="#conexion" data-estado="inicio">Sin piano</a>
   </header>
@@ -87,6 +93,11 @@
         <label><input type="radio" name="mano" value="derecha"><span>Derecha</span></label>
         <label><input type="radio" name="mano" value="juntas"><span>Juntas</span></label>
       </fieldset>
+      <fieldset class="segmentos">
+        <legend>Modo</legend>
+        <label><input type="radio" name="modo" value="espera"><span>Te espera</span></label>
+        <label><input type="radio" name="modo" value="metronomo"><span>Metrónomo</span></label>
+      </fieldset>
       <div class="grupo">
         <button id="zoom-menos" class="ligero" type="button" aria-label="Reducir">−</button>
         <button id="zoom-mas" class="ligero" type="button" aria-label="Ampliar">+</button>
@@ -99,6 +110,14 @@
     </form>
     <div class="barra guia">
       <p><span id="mensaje" aria-live="polite"></span> <a id="conecta" href="#conexion">Conecta el piano</a></p>
+      <div id="pulso" class="grupo-guia" hidden>
+        <div id="luces" aria-hidden="true"><i></i><i></i><i></i></div>
+        <button id="sonido" class="ligero" type="button"></button>
+        <button id="tempo-menos" class="ligero" type="button" aria-label="Más lento">−</button>
+        <p class="tempo"><span aria-hidden="true">♩ =</span> <output id="tempo" aria-label="Negras por minuto"></output></p>
+        <button id="tempo-mas" class="ligero" type="button" aria-label="Más rápido">+</button>
+        <button id="tocar" type="button">Empezar</button>
+      </div>
       <div class="grupo-guia">
         <button id="salir-compas" class="ligero" type="button" hidden>Volver al fragmento</button>
         <button id="pausa" class="ligero" type="button" hidden>Pausa</button>
@@ -122,6 +141,43 @@
       con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.
       Adaptada: convertida a MusicXML, con La bemol en el compás 34 y los acordes de la mano izquierda en su pentagrama. Aún no incluye digitación ni ligaduras de fraseo.
     </p>
+  </main>
+
+  <main id="progreso" hidden>
+    <section>
+      <h2>Hoy</h2>
+      <p id="resumen-hoy" class="destacado"></p>
+    </section>
+    <section>
+      <h2>El Vals, por fragmentos</h2>
+      <p class="explica">Cómo quedó tu mano la última vez y el mejor tempo que tocaste suelto y bien. Toca una casilla para practicarla.</p>
+      <div class="tabla"><table>
+        <thead><tr><th scope="col">Compases</th><th scope="col">Izquierda</th><th scope="col">Derecha</th><th scope="col">Juntas</th></tr></thead>
+        <tbody id="filas-vals"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Compases que más repasas</h2>
+      <p id="sin-repasar" class="explica">Aquí aparecerán los compases que se te resistan más de una vez.</p>
+      <div id="repasar" class="opciones"></div>
+    </section>
+    <section>
+      <h2>Tus días de práctica</h2>
+      <div class="tabla"><table id="tabla-dias">
+        <thead><tr><th scope="col">Día</th><th scope="col">Tocando</th><th scope="col">Suelto</th><th scope="col">Algo tenso</th><th scope="col">Tenso</th><th scope="col">Dolor</th></tr></thead>
+        <tbody id="filas-dias"></tbody>
+      </table></div>
+      <p class="explica">Descansar algunos días también es parte del plan.</p>
+    </section>
+    <section>
+      <h2>Copia de respaldo</h2>
+      <p class="explica">Tu progreso vive solo en este navegador. Guarda una copia de vez en cuando. <span id="ultima-copia"></span></p>
+      <div class="opciones">
+        <button id="exportar" type="button">Guardar una copia</button>
+        <label class="archivo"><input id="importar" type="file" accept=".json,application/json"><span>Recuperar una copia</span></label>
+      </div>
+      <p id="aviso-copia" aria-live="polite"></p>
+    </section>
   </main>
 
   <main id="conexion" hidden>
@@ -152,6 +208,7 @@
         <ol id="recientes"></ol>
       </section>
     </div>
+    <p class="creditos"><a href="#prueba">Abrir la guía de prueba del piano</a></p>
   </main>
   <main id="prueba" hidden>
     <section>

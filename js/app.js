@@ -3,15 +3,22 @@ import { Piano } from "./midi.js";
 import { iniciarConexion } from "./conexion.js";
 import { iniciarPrueba } from "./prueba.js";
 import { PantallaSuelta, calentamientoHecho } from "./suelta.js";
+import { PantallaProgreso } from "./pantalla-progreso.js";
+import { contarTiempo } from "./registro.js";
 import { PantallaVals } from "./vals.js";
 
-const PANTALLAS = ["suelta", "vals", "conexion", "prueba"];
+const PANTALLAS = ["suelta", "vals", "progreso", "conexion", "prueba"];
 
 const piano = new Piano();
 iniciarConexion(piano);
 iniciarPrueba(piano);
 new PantallaSuelta(piano);
 const vals = new PantallaVals(piano);
+const progreso = new PantallaProgreso((fragmento) => {
+  vals.elegir(fragmento);
+  location.hash = "vals";
+});
+contarTiempo(piano);
 
 function navegar() {
   const pedida = location.hash.slice(1);
@@ -20,6 +27,8 @@ function navegar() {
   for (const enlace of document.querySelectorAll("nav a"))
     enlace.toggleAttribute("aria-current", enlace.hash === `#${actual}`);
   if (actual === "vals") vals.abrir();
+  else vals.cerrar();
+  if (actual === "progreso") progreso.abrir();
 }
 addEventListener("hashchange", navegar);
 navegar();
