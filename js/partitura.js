@@ -1,6 +1,7 @@
 // Envoltorio de OpenSheetMusicDisplay (script clásico cargado en index.html).
 
 const DERECHA = 0, IZQUIERDA = 1;
+const AJUSTE_MIDI = 12; // OSMD cuenta los semitonos una octava por debajo de MIDI
 
 /** Con 9 compases, 5 + 4 en vez de 4 + 4 + 1. */
 export function compasesPorRenglon(ancho, total) {
@@ -28,6 +29,8 @@ export class Partitura {
       drawMeasureNumbers: true,
       drawMeasureNumbersOnlyAtSystemStart: true,
       stretchLastSystemLine: true,
+      // Fusionar silencios quitaría compases de MeasureList, que usa notas().
+      autoGenerateMultipleRestMeasuresFromRestMeasures: false,
     });
   }
 
@@ -48,5 +51,32 @@ export class Partitura {
     this.#osmd.EngravingRules.RenderXMeasuresPerLineAkaSystem = compasesPorRenglon(ancho, hasta - desde + 1);
     this.#osmd.zoom = zoom;
     this.#osmd.render();
+  }
+
+  /** Notas visibles, con su altura MIDI y el elemento dibujado de cada una. */
+  notas({ desde, hasta, mano }) {
+    const salida = [];
+    for (let compas = desde; compas <= hasta; compas++) {
+      this.#osmd.GraphicSheet.MeasureList[compas - 1].forEach((grafico, parte) => {
+        if ((mano === "izquierda" && parte !== IZQUIERDA) || (mano === "derecha" && parte !== DERECHA)) return;
+        for (const entrada of grafico.staffEntries)
+          for (const voz of entrada.graphicalVoiceEntries)
+            for (const dibujo of voz.notes) {
+              const nota = dibujo.sourceNote;
+              if (nota.isRest()) continue;
+              const origen = nota.ParentVoiceEntry;
+              salida.push({
+                compas,
+                tiempo: origen.Timestamp.RealValue * 4,
+                midi: nota.halfTone + AJUSTE_MIDI,
+                gracia: origen.IsGrace,
+                ligada: Boolean(nota.NoteTie && nota.NoteTie.StartNote !== nota),
+                adorno: Boolean(origen.OrnamentContainer),
+                elemento: dibujo.getSVGGElement(),
+              });
+            }
+      });
+    }
+    return salida;
   }
 }

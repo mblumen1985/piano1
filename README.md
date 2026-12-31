@@ -2,7 +2,7 @@
 
 App web en español para practicar piano sin tensión. Se abre en Chrome (Android o escritorio) y escucha un piano digital conectado por USB mediante Web MIDI.
 
-**Estado:** Fase 1, paso 2: conexión con el piano y partitura del Vals Op. 64 n.º 1, por fragmentos y manos separadas.
+**Estado:** Fase 1, paso 3: conexión con el piano, partitura del Vals Op. 64 n.º 1 por fragmentos y manos separadas, y modo espera (la partitura avanza contigo).
 
 - Sin instalación, cuentas ni servidores: lo que tocas no sale de tu equipo.
 - Sin compilación: HTML, CSS y módulos de JavaScript.

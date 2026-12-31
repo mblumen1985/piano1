@@ -115,6 +115,14 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 
 .hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; }
 #aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
+.guia { min-height: 48px; flex-wrap: nowrap; }
+.guia a { color: var(--acento); }
+#reiniciar { flex: none; }
+#partitura { position: relative; }
+.marca { position: absolute; border-radius: 8px; background: rgb(63 168 156 / 0.2); pointer-events: none; }
+.marca.duda { background: rgb(214 158 46 / 0.28); }
+.bien path { fill: #1f7a70; stroke: #1f7a70; }
+.repasar path { fill: #9a6200; stroke: #9a6200; }
 .creditos { font-size: 0.85rem; color: var(--suave); max-width: 90ch; }
 .creditos a { color: inherit; }
 

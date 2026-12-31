@@ -1,5 +1,6 @@
 // Pantalla del Vals: elige fragmento, mano y tamaño.
 import { Partitura } from "./partitura.js";
+import { Espera } from "./espera.js";
 import { FRAGMENTOS, ULTIMO_COMPAS, normalizar, indiceDe } from "./fragmentos.js";
 
 const $ = (id) => document.getElementById(id);
@@ -22,8 +23,14 @@ export class PantallaVals {
   #vista = leerVista();
   #partitura = null;
   #cargando = null;
+  #espera = new Espera();
 
-  constructor() {
+  constructor(piano) {
+    piano.addEventListener("conexion", ({ detail }) => { this.#espera.conectado = detail.estado === "conectado"; });
+    piano.addEventListener("pulsar", ({ detail }) => {
+      if (this.#partitura && !$("vals").hidden) this.#espera.pulsar(detail.nota);
+    });
+
     for (const [i, f] of FRAGMENTOS.entries())
       $("fragmento").append(new Option(`${f.desde}–${f.hasta} · ${f.nombre}`, i));
     $("fragmento").append(new Option("Otros compases", "otro"));
@@ -50,7 +57,7 @@ export class PantallaVals {
       if (!contentRect.width || contentRect.width === ancho) return;
       ancho = contentRect.width;
       clearTimeout(espera);
-      espera = setTimeout(() => this.#partitura?.mostrar(this.#vista), 150);
+      espera = setTimeout(() => this.#mostrar(), 150);
     }).observe($("partitura"));
   }
 
@@ -115,6 +122,13 @@ export class PantallaVals {
     $("zoom-menos").disabled = zoom <= ZOOM.min;
     $("zoom-mas").disabled = zoom >= ZOOM.max;
     for (const opcion of document.getElementsByName("mano")) opcion.checked = opcion.value === mano;
-    this.#partitura?.mostrar(this.#vista);
+    this.#mostrar();
+  }
+
+  #mostrar() {
+    if (!this.#partitura) return;
+    const { desde, hasta, mano } = this.#vista;
+    this.#partitura.mostrar(this.#vista);
+    this.#espera.preparar(this.#partitura.notas(this.#vista), `${desde}-${hasta}-${mano}`);
   }
 }

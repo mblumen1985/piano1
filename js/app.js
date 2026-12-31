@@ -7,7 +7,7 @@ const PANTALLAS = ["vals", "conexion"];
 
 const piano = new Piano();
 iniciarConexion(piano);
-const vals = new PantallaVals();
+const vals = new PantallaVals(piano);
 
 function navegar() {
   const pedida = location.hash.slice(1);
