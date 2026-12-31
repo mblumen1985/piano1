@@ -77,7 +77,7 @@ export class PantallaVals {
     $("aviso-partitura").textContent = "Cargando la partitura…";
     try {
       const partitura = new Partitura($("partitura"));
-      await partitura.cargar("partituras/vals-del-minuto.musicxml");
+      await partitura.cargar($("partitura").dataset.obra);
       this.#partitura = partitura;
       this.#dibujar();
       $("aviso-partitura").textContent = "";

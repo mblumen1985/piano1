@@ -5,9 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/estilo.css?v=70287f7f2a">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
-  <script type="module" src="js/app.js"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "./js/app.js": "./js/app.js?v=77da52c3a1",
+    "./js/chequeo.js": "./js/chequeo.js?v=13938b0e65",
+    "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
+    "./js/ejercicios.js": "./js/ejercicios.js?v=1b13ccae9c",
+    "./js/espera.js": "./js/espera.js?v=dd25e0a4bd",
+    "./js/figuras.js": "./js/figuras.js?v=4d3704c7d1",
+    "./js/fragmentos.js": "./js/fragmentos.js?v=3c989186dc",
+    "./js/medidas.js": "./js/medidas.js?v=2587bae4df",
+    "./js/midi.js": "./js/midi.js?v=9fca03ca41",
+    "./js/notas.js": "./js/notas.js?v=3f54f75671",
+    "./js/partitura.js": "./js/partitura.js?v=1b4d14b97b",
+    "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
+    "./js/registro.js": "./js/registro.js?v=8c3a5fa489",
+    "./js/seguidor.js": "./js/seguidor.js?v=a388ce769a",
+    "./js/suelta.js": "./js/suelta.js?v=635a9b08a9",
+    "./js/teclado.js": "./js/teclado.js?v=1db1e7c2e1",
+    "./js/vals.js": "./js/vals.js?v=9addb64134"
+  }
+}
+</script>
+  <script type="module" src="js/app.js?v=77da52c3a1"></script>
 </head>
 <body>
   <header>
@@ -81,7 +104,7 @@
     <section id="chequeo-vals" aria-live="polite"></section>
     <div class="hoja">
       <p id="aviso-partitura" aria-live="polite"></p>
-      <div id="partitura"></div>
+      <div id="partitura" data-obra="partituras/vals-del-minuto.musicxml?v=94809d43e4"></div>
     </div>
     <p class="creditos">
       Vals Op. 64 n.º 1 de Fryderyk Chopin. Partitura digital de

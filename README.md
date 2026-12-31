@@ -15,6 +15,14 @@ python3 -m http.server 8000
 
 Abre `http://localhost:8000` en Chrome. Web MIDI exige HTTPS o `localhost`.
 
+## Publicar
+
+Tras cambiar cualquier archivo de `js/`, `css/` o `partituras/`:
+
+```sh
+python3 herramientas/versionar.py
+```
+
 ## Pruebas
 
 ```sh

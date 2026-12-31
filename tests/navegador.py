@@ -377,7 +377,20 @@ def tension():
       && c[1].desde === 5 && c[1].mano === "izquierda" && c[1].limpios === c[1].total && c[1].fuerza === 60)""")
 
 
+def versiones():
+    """Cada archivo propio se pide con su huella: no se mezclan versiones guardadas."""
+    pag = nav.new_context().new_page()
+    pedidos = []
+    pag.on("request", lambda r: pedidos.append(r.url.removeprefix(URL)))
+    pag.goto(f"{URL}#vals")
+    pag.wait_for_selector("#partitura svg")
+    propios = [u for u in pedidos if u.startswith(("js/", "css/", "partituras/"))]
+    assert len(propios) == len(list((RAIZ / "js").glob("*.js"))) + 2, propios
+    assert all("?v=" in u for u in propios), propios
+
+
 SECCIONES = {
+    "versiones": versiones,
     "conexion": conexion, "partitura": partitura, "espera": espera, "guia": guia, "suelta": suelta, "tension": tension,
     "izquierda": lambda: fragmentos("Izquierda", [1]),
     "derecha": lambda: fragmentos("Derecha", [0]),
