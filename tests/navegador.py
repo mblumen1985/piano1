@@ -389,7 +389,83 @@ def versiones():
     assert all("?v=" in u for u in propios), propios
 
 
+def compas():
+    """Pausa, repetir un compás y seguir desde él."""
+    pag = abrir(CON_PERMISO, pantalla="vals")
+    pag.wait_for_selector("#partitura svg")
+    pag.evaluate("simulado.enchufar()")
+    mensaje, menu = pag.locator("#mensaje"), pag.locator("#menu-compas")
+    boton = lambda t: pag.get_by_role("button", name=t, exact=True)
+    c = {i: pasos(i, i, [1]) for i in range(5, 13)}
+
+    def elegir(numero):
+        """Toca el centro del compás: su primer dibujo sale del id que pone OSMD."""
+        caja = pag.locator(f"[id^='osmd-m{numero - 1}-']").first.bounding_box()
+        pag.mouse.click(caja["x"] + caja["width"] * 0.7, caja["y"] + caja["height"] / 2)
+        expect(pag.locator("#compas-nombre")).to_have_text(f"Compás {numero}")
+        t = pag.locator(".tramo").bounding_box()
+        assert t["x"] - 3 <= caja["x"] + caja["width"] / 2 <= t["x"] + t["width"] + 3
+        m, h = menu.bounding_box(), pag.locator(".hoja").bounding_box()
+        assert m["x"] >= h["x"] and m["x"] + m["width"] <= h["x"] + h["width"] and m["y"] + m["height"] <= h["y"] + h["height"]
+
+    # Pausa: se toca libre y luego continúa en el mismo sitio.
+    tocar(pag, c[5] + c[6][:1])
+    boton("Pausa").click()
+    tocar(pag, c[6][1:] + [[30], [31]] + c[7])
+    expect(mensaje).to_contain_text("En pausa")
+    foto(pag, "pausa")
+    boton("Continuar").click()
+    expect(mensaje).to_have_text("Compás 6")
+    expect(pag.locator(".marca")).to_have_class("marca")
+
+    for numero in range(5, 13):
+        elegir(numero)
+    foto(pag, "menu-compas")
+    elegir(7)
+    boton("Repetir este compás").click()
+    expect(menu).to_be_hidden()
+    expect(mensaje).to_have_text("Repitiendo el compás 7")
+    tocar(pag, c[7] * 2 + c[7][:1])
+    expect(mensaje).to_have_text("Repitiendo el compás 7 · 2 vueltas")
+    foto(pag, "repetir")
+    pag.click("#zoom-mas")
+    expect(mensaje).to_have_text("Repitiendo el compás 7 · 2 vueltas")
+    pag.click("#zoom-menos")
+    tocar(pag, c[7][1:] + c[7] * 2)
+    expect(pag.locator("#chequeo-vals")).to_be_visible()  # a las cinco vueltas pregunta
+    tocar(pag, c[7])
+    expect(mensaje).to_have_text("Repitiendo el compás 7 · 5 vueltas")
+    responder(pag, "Algo tenso")
+    boton("Repetir más lento").click()
+    tocar(pag, c[7] * 5)
+    responder(pag, "Suelto")
+    pag.locator("#chequeo-vals").get_by_role("button", name="Volver al fragmento").click()
+    expect(mensaje).to_have_text("Compás 7")
+    tocar(pag, sum((c[i] for i in range(7, 13)), []))
+    expect(mensaje).to_have_text("Fragmento completo.")
+    elegir(12)
+    boton("Seguir desde aquí").click()
+    expect(pag.locator("#chequeo-vals")).to_be_hidden()
+    tocar(pag, c[12])
+    responder(pag, "Suelto")
+    pag.wait_for_function(LEER + """.then(c => c.length === 3 && c[0].modo === "compas" && c[0].desde === 7 && c[0].hasta === 7
+      && c[0].vueltas === 5 && !("compas" in c[0]) && c[2].modo === "espera")""")
+    pag.click("#reiniciar")
+    elegir(5)
+    pag.locator("#compas-repetir").click()
+    boton("Volver al fragmento").click()
+    expect(boton("Volver al fragmento")).to_be_hidden()
+
+    # Un compás en el que esta mano descansa.
+    pag.select_option("#fragmento", "0")
+    caja = pag.locator("[id^='osmd-m1-']").first.bounding_box()
+    pag.mouse.click(caja["x"] + caja["width"] / 2, caja["y"] + caja["height"] / 2)
+    expect(menu).to_contain_text("aquí no hay notas que seguir")
+    expect(pag.locator("#compas-repetir")).to_be_hidden()
+
+
 SECCIONES = {
+    "compas": compas,
     "versiones": versiones,
     "conexion": conexion, "partitura": partitura, "espera": espera, "guia": guia, "suelta": suelta, "tension": tension,
     "izquierda": lambda: fragmentos("Izquierda", [1]),

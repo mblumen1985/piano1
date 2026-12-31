@@ -79,4 +79,22 @@ export class Partitura {
     }
     return salida;
   }
+
+  /** Caja de cada compás visible, en píxeles dentro del contenedor. */
+  compases({ desde, hasta, mano, zoom }) {
+    const escala = 10 * zoom, PENTAGRAMA = 4; // OSMD: 1 unidad = 10 px; el pentagrama mide 4
+    const salida = [];
+    for (let compas = desde; compas <= hasta; compas++) {
+      const partes = this.#osmd.GraphicSheet.MeasureList[compas - 1]
+        .filter((_, parte) => mano === "juntas" || parte === (mano === "izquierda" ? IZQUIERDA : DERECHA))
+        .map((grafico) => grafico.PositionAndShape);
+      const arriba = Math.min(...partes.map((p) => p.AbsolutePosition.y));
+      const abajo = Math.max(...partes.map((p) => p.AbsolutePosition.y)) + PENTAGRAMA;
+      salida.push({
+        compas, x: partes[0].AbsolutePosition.x * escala, y: arriba * escala,
+        ancho: partes[0].Size.width * escala, alto: (abajo - arriba) * escala,
+      });
+    }
+    return salida;
+  }
 }

@@ -112,15 +112,29 @@ export class PantallaVals {
   }
 
   #preguntar(resumen) {
-    const { desde, hasta, mano } = this.#vista;
+    const { mano } = this.#vista;
+    const { compas, ...datos } = resumen;
+    const { desde, hasta } = compas ? { desde: compas, hasta: compas } : this.#vista;
     this.#chequeo.preguntar({
       bien: "Así se graba el movimiento bueno. Sigue con esa sensación.",
       alResponder: (sensacion) => {
-        guardarChequeo({ actividad: "vals", modo: "espera", sensacion, desde, hasta, mano, ...resumen });
+        guardarChequeo({ actividad: "vals", sensacion, desde, hasta, mano, ...datos });
         this.#espera.mostrarResumen();
       },
-      acciones: (sensacion) => this.#proponer(sensacion),
+      acciones: (sensacion) => (compas ? this.#proponerEnCompas(sensacion, compas) : this.#proponer(sensacion)),
     });
+  }
+
+  #proponerEnCompas(sensacion, compas) {
+    const volver = { texto: "Volver al fragmento", hacer: () => this.#espera.volverAlFragmento() };
+    const otra = (texto) => ({ texto, hacer: () => this.#espera.otraTanda() });
+    const calentar = { texto: "Volver a mano suelta", hacer: () => { this.#espera.volverAlFragmento(); location.hash = "suelta"; } };
+    if (sensacion === "suelto") return [volver, otra("Repetirlo más")];
+    if (sensacion === "algo") return [otra("Repetir más lento"), volver, calentar];
+    if (sensacion === "dolor") return [{ ...volver, texto: "Terminar por hoy" }];
+    if (this.#vista.mano !== "juntas") return [calentar, volver];
+    const izquierda = () => this.#cambiar({ desde: compas, hasta: compas, mano: "izquierda" });
+    return [{ texto: "Solo la mano izquierda", hacer: izquierda }, calentar];
   }
 
   /** La tensión decide qué sigue, no los aciertos. */
@@ -174,6 +188,6 @@ export class PantallaVals {
     if (!this.#partitura) return;
     const { desde, hasta, mano } = this.#vista;
     this.#partitura.mostrar(this.#vista);
-    this.#espera.preparar(this.#partitura.notas(this.#vista), `${desde}-${hasta}-${mano}`);
+    this.#espera.preparar(this.#partitura.notas(this.#vista), this.#partitura.compases(this.#vista), `${desde}-${hasta}-${mano}`);
   }
 }

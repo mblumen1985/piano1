@@ -77,3 +77,42 @@ test("sin notas no hay nada que seguir", () => {
   const s = new Seguidor(agrupar([]));
   assert.ok(s.terminado && s.actual === null);
 });
+
+const tres = () => agrupar([n(5, 0, 60), n(5, 1, 62), n(6, 0, 64), n(6, 1, 65), n(7, 0, 67)]);
+
+test("repetir un compás: da vueltas, cuenta y al salir sigue desde él", () => {
+  const s = new Seguidor(tres());
+  tocar(s, 60, 62);
+  assert.ok(s.repetir(6));
+  assert.deepEqual(tocar(s, 64, 65, 64, 65), Array(4).fill("avanza"));
+  assert.equal(s.vueltas, 2);
+  assert.equal(s.indice, 2);
+  assert.equal(s.pulsar(67), "fallo"); // el compás 7 queda fuera
+  s.irA(6);
+  assert.deepEqual(tocar(s, 64, 65, 67), Array(3).fill("avanza"));
+  assert.ok(s.terminado);
+  assert.deepEqual(s.resumen(), { total: 5, limpios: 5, compases: [] });
+});
+
+test("bucle de una sola nota y mano adelantada entre vueltas", () => {
+  const s = new Seguidor(tres());
+  s.repetir(7);
+  assert.deepEqual(tocar(s, 67, 67, 67), Array(3).fill("avanza"));
+  assert.equal(s.vueltas, 3);
+  const j = new Seguidor(agrupar([n(1, 0, 72), n(1, 1, 41), n(1, 1, 70)]));
+  j.repetir(1);
+  assert.deepEqual(tocar(j, 72, 70, 72, 41), ["avanza", "acierto", "libre", "avanza"]);
+  assert.equal(j.vueltas, 1);
+  assert.equal(j.indice, 1); // el 72 adelantado ya abrió la segunda vuelta
+});
+
+test("saltar adelante no regala aciertos y saltar atrás borra lo posterior", () => {
+  const s = new Seguidor(tres());
+  s.irA(7);
+  s.pulsar(67);
+  assert.deepEqual(s.resumen(), { total: 1, limpios: 1, compases: [] });
+  s.irA(5);
+  assert.ok(!s.empezado && !s.terminado);
+  assert.equal(s.repetir(99), false);
+  assert.equal(s.irA(99), false);
+});

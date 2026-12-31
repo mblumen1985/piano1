@@ -137,13 +137,20 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 #figura-leyenda { text-align: center; font-size: 1.15rem; font-weight: 600; color: var(--acento); min-height: 3em; padding-top: 8px; }
 .nota { text-align: center; font-size: 0.85rem; color: var(--suave); }
 
-.hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; }
+.hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; position: relative; }
 #aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
 .guia { min-height: 48px; flex-wrap: nowrap; }
 .guia a { color: var(--acento); }
-#reiniciar { flex: none; }
+.grupo-guia { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 #partitura { position: relative; }
 .marca { position: absolute; border-radius: 8px; background: rgb(63 168 156 / 0.2); pointer-events: none; }
+.marca.pausada { background: none; border: 2px dashed var(--acento); }
+.tramo { position: absolute; border: 1px solid rgb(31 107 100 / 0.5); border-radius: 10px; background: rgb(63 168 156 / 0.09); pointer-events: none; }
+#menu-compas {
+  position: absolute; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100% - 16px);
+  padding: 10px 12px; background: var(--panel); border: 1px solid var(--acento); border-radius: 12px; box-shadow: 0 6px 20px rgb(23 48 46 / 0.2);
+}
+#menu-compas strong { padding: 0 6px; }
 .marca.duda { background: rgb(214 158 46 / 0.28); }
 .bien path { fill: #1f7a70; stroke: #1f7a70; }
 .repasar path { fill: #9a6200; stroke: #9a6200; }
@@ -166,6 +173,7 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 @media (max-width: 720px) {
   #estado { flex-direction: column; align-items: stretch; }
   .lecturas { grid-template-columns: 1fr; }
+  .guia { flex-wrap: wrap; }
   .toma { grid-template-columns: 1fr; gap: 6px; }
   #ejercicio { grid-template-columns: minmax(0, 1fr); padding: 18px; }
   #ejercicio > #ejercicio-figura { grid-column: 1; grid-row: auto; }

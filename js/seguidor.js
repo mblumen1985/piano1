@@ -48,21 +48,76 @@ export class Seguidor {
     this.reiniciar();
   }
 
+  /** Todo el fragmento, desde el principio. */
   reiniciar() {
-    this.indice = 0;
-    this.fallos = this.pasos.map(() => 0);
+    this.bucle = null; // { compas, inicio, fin }: pasos [inicio, fin) que se repiten
+    this.vueltas = 0;
+    this.#situar(0, this.pasos.length);
+  }
+
+  /** Continúa el fragmento desde un compás; lo anterior queda como estaba. */
+  irA(compas) {
+    const inicio = this.pasos.findIndex((p) => p.compas >= compas);
+    if (inicio < 0) return false;
+    this.bucle = null;
+    this.vueltas = 0;
+    this.#situar(inicio, this.pasos.length);
+    return true;
+  }
+
+  /** Repite un solo compás hasta que se salga con irA() o reiniciar(). */
+  repetir(compas) {
+    const inicio = this.pasos.findIndex((p) => p.compas === compas);
+    if (inicio < 0) return false;
+    const fin = this.pasos.findLastIndex((p) => p.compas === compas) + 1;
+    this.bucle = { compas, inicio, fin };
+    this.vueltas = 0;
+    this.#situar(inicio, fin);
+    return true;
+  }
+
+  tieneNotas(compas) { return this.pasos.some((p) => p.compas === compas); }
+  get actual() { return this.pasos[this.indice] ?? null; }
+  get terminado() { return this.indice >= this.pasos.length; }
+  get empezado() { return this.hechos.includes(true) || this.fallos.some((n) => n > 0); }
+
+  /** Borra lo hecho en [inicio, fin) y se coloca al principio. */
+  #situar(inicio, fin) {
+    this.fallos ??= [];
+    this.hechos ??= [];
+    for (let i = inicio; i < fin; i++) {
+      this.fallos[i] = 0;
+      this.hechos[i] = false;
+    }
+    this.indice = inicio;
     this.#adelantadas.clear();
     this.#preparar();
   }
-
-  get actual() { return this.pasos[this.indice] ?? null; }
-  get terminado() { return this.indice >= this.pasos.length; }
-  get empezado() { return this.indice > 0 || this.fallos[0] > 0; }
 
   #preparar() {
     this.#pendientes = new Set(this.actual?.notas);
     for (const n of this.#adelantadas) this.#pendientes.delete(n);
     this.#adelantadas.clear();
+  }
+
+  #vecino(paso) {
+    const { bucle } = this;
+    if (bucle && this.indice + paso >= bucle.fin) return this.pasos[bucle.inicio];
+    if (bucle && this.indice + paso < bucle.inicio) return this.vueltas ? this.pasos[bucle.fin - 1] : undefined;
+    return this.pasos[this.indice + paso];
+  }
+
+  #avanzar() {
+    this.hechos[this.indice++] = true;
+    if (this.bucle && this.indice >= this.bucle.fin) {
+      const { inicio, fin } = this.bucle;
+      this.vueltas++;
+      const adelantadas = [...this.#adelantadas];
+      for (let i = inicio; i < fin; i++) this.hechos[i] = false;
+      this.indice = inicio;
+      this.#adelantadas = new Set(adelantadas);
+    }
+    this.#preparar();
   }
 
   /** Devuelve "avanza", "acierto" (falta parte del acorde), "libre", "fallo" o "nada". */
@@ -72,20 +127,17 @@ export class Seguidor {
 
     if (this.#pendientes.delete(nota)) {
       if (this.#pendientes.size) return "acierto";
-      do {
-        this.indice++;
-        this.#preparar();
-      } while (this.actual && !this.#pendientes.size);
+      do this.#avanzar(); while (this.actual && !this.#pendientes.size);
       return "avanza";
     }
 
     // Repetir una nota del acorde mientras se busca otra no es un fallo.
     if (actual.notas.has(nota)) return "libre";
-    if (actual.libres.has(nota) || this.pasos[this.indice - 1]?.libres.has(nota)) return "libre";
+    if (actual.libres.has(nota) || this.#vecino(-1)?.libres.has(nota)) return "libre";
 
     // Con el acorde a medias, la otra mano puede adelantarse un poco.
     const aMedias = this.#pendientes.size < actual.notas.size;
-    if (aMedias && this.pasos[this.indice + 1]?.notas.has(nota)) {
+    if (aMedias && this.#vecino(1)?.notas.has(nota)) {
       this.#adelantadas.add(nota);
       return "libre";
     }
@@ -94,13 +146,13 @@ export class Seguidor {
     return "fallo";
   }
 
+  /** Solo cuenta los pasos tocados: al saltar a un compás, los omitidos no suman. */
   resumen() {
-    const compases = new Set();
-    this.fallos.forEach((n, i) => { if (n) compases.add(this.pasos[i].compas); });
+    const tocados = this.pasos.map((p, i) => ({ compas: p.compas, fallos: this.fallos[i], hecho: this.hechos[i] })).filter((p) => p.hecho);
     return {
-      total: this.pasos.length,
-      limpios: this.fallos.filter((n) => !n).length,
-      compases: [...compases],
+      total: tocados.length,
+      limpios: tocados.filter((p) => !p.fallos).length,
+      compases: [...new Set(tocados.filter((p) => p.fallos).map((p) => p.compas))],
     };
   }
 }
