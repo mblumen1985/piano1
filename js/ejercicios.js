@@ -1,55 +1,61 @@
 // Calentamiento de mano suelta. Textos propios, a partir de ideas generales de Taubman y Chang.
 // medir: "caidas" | "parejo" cuenta notas del piano; segundos: usa un temporizador.
+// pasos puede depender de la mano: el pulgar de cada una cae en una tecla distinta.
 
-const ambas = [{ mano: "Ambos brazos" }];
-const izquierdaPrimero = [{ mano: "Mano izquierda" }, { mano: "Mano derecha" }];
+const ambas = ["ambas"];
+const izquierdaPrimero = ["izquierda", "derecha"];
+const NOMBRE = { ambas: "Los dos brazos", izquierda: "Mano izquierda", derecha: "Mano derecha" };
+const OTRA_MANO = "Sentado frente al piano. La otra mano descansa sobre la pierna.";
 
 const EJERCICIOS = [
   {
-    titulo: "Deja colgar los brazos", manos: ambas, segundos: 40,
-    pasos: [
-      "Siéntate o quédate de pie y deja caer los brazos a los lados, sin sostenerlos.",
-      "Baja los hombros y respira. Mira la forma de tu mano: ni garra ni plana.",
-      "Lleva esa misma forma al teclado, sin cambiarla, y vuelve a dejar caer los brazos.",
+    titulo: "Deja colgar los brazos", figura: "brazos", manos: ambas, segundos: 40, formas: true,
+    postura: "Sentado frente al piano, con la tablet en el atril y las manos vacías.",
+    pasos: () => [
+      "Sube los hombros hacia las orejas y suéltalos de golpe. Dos veces.",
+      "Deja los brazos colgando a los lados del asiento, como si estuvieran dormidos.",
+      "Mira una mano mientras cuelga: los dedos se curvan solos, un poco. Esa es la forma natural.",
+      "Dobla los codos y apoya las manos en las teclas con esa misma forma, sin tocar. Déjalas caer otra vez y repite.",
     ],
-    atencion: "Si los dedos se encogen al acercarse a las teclas, baja el brazo y empieza otra vez.",
+    atencion: "Va bien si sientes que los brazos pesan y los dedos no se encogen al llegar a las teclas.",
   },
   {
-    titulo: "Caída y rebote", manos: izquierdaPrimero, medir: "caidas", cantidad: 5,
-    pasos: [
-      "Levanta un poco el antebrazo y déjalo caer sobre una tecla con el dedo 3.",
-      "En cuanto suene, suelta: el brazo rebota y vuelve a quedar suelto.",
-      "Haz cinco caídas, con una pausa entre ellas.",
+    titulo: "Caída y rebote", figura: "caida", manos: izquierdaPrimero, medir: "caidas", cantidad: 5, postura: OTRA_MANO,
+    pasos: () => [
+      "Sube el antebrazo unos centímetros sobre las teclas, con la mano colgando.",
+      "Déjalo caer: el dedo del medio hunde una tecla blanca, la que quieras.",
+      "En cuanto suene, deja que el brazo suba y suelta la tecla. Descansa y repite: cinco veces.",
     ],
-    atencion: "Es peso, no golpe. La muñeca cede al llegar, como un amortiguador.",
+    atencion: "Va bien si parece que se te cae el brazo, no que golpeas. La muñeca baja un poco al llegar.",
   },
   {
-    titulo: "Pulgar suelto", manos: izquierdaPrimero, segundos: 30,
-    pasos: [
-      "Mantén una tecla abajo con el dedo 3, con la mínima fuerza que haga falta.",
-      "Mientras tanto, mueve el pulgar en el aire, despacio, como si no pesara.",
-      "Mueve también la muñeca, un poco arriba y abajo.",
+    titulo: "Pulgar suelto", figura: "pulgar", manos: izquierdaPrimero, segundos: 30, postura: OTRA_MANO,
+    pasos: () => [
+      "Hunde una tecla blanca con el dedo del medio y mantenla abajo.",
+      "Afloja todo lo que puedas sin que la tecla suba.",
+      "Mueve el pulgar en el aire, despacio, de lado a lado.",
     ],
-    atencion: "Si el pulgar se pega a la mano o no se mueve libre, suelta la tecla y descansa.",
+    atencion: "Va bien si el pulgar se mueve libre. Si se pega a la mano, suelta la tecla, descansa y prueba otra vez.",
   },
   {
-    titulo: "Gira el antebrazo", manos: izquierdaPrimero, segundos: 30,
-    pasos: [
-      "Apoya el pulgar en una tecla y el dedo 5 cuatro teclas blancas más allá.",
-      "Alterna las dos notas girando el antebrazo, como al abrir una perilla.",
-      "Muy lento y suave. Los dedos casi no se mueven solos.",
+    titulo: "Gira el antebrazo", figura: "giro", manos: izquierdaPrimero, segundos: 30, postura: OTRA_MANO,
+    pasos: (mano) => [
+      mano === "izquierda" ? "Pon el meñique en un Do y el pulgar en el Sol de su derecha." : "Pon el pulgar en un Do y el meñique en el Sol de su derecha.",
+      "Gira el antebrazo como si abrieras una perilla: suena una nota.",
+      "Gira hacia el otro lado: suena la otra. Sigue alternando, muy lento.",
     ],
-    atencion: "Si notas que la mano se estira, acerca las dos teclas.",
+    atencion: "Va bien si gira todo el antebrazo y los dedos casi no trabajan. Si la mano se estira, usa teclas más juntas.",
   },
   {
-    titulo: "Cinco dedos cerca de las teclas", manos: izquierdaPrimero, medir: "parejo", cantidad: 9,
-    pasos: [
-      "Toca Do, Re, Mi, Fa, Sol y vuelve hasta Do, una nota por dedo.",
-      "Muy lento y suave, sin levantar los dedos antes de tocar.",
-      "El brazo acompaña a cada dedo; ninguno trabaja solo.",
+    titulo: "Cinco dedos cerca de las teclas", figura: "dedos", manos: izquierdaPrimero, medir: "parejo", cantidad: 9, postura: OTRA_MANO,
+    pasos: (mano) => [
+      mano === "izquierda" ? "Apoya los cinco dedos en Do, Re, Mi, Fa y Sol: el meñique en Do y el pulgar en Sol." : "Apoya los cinco dedos en Do, Re, Mi, Fa y Sol: el pulgar en Do y el meñique en Sol.",
+      "Toca una nota por dedo: Do, Re, Mi, Fa, Sol, y vuelve: Fa, Mi, Re, Do.",
+      "Muy lento y suave. Los dedos que no tocan se quedan apoyados sobre sus teclas.",
     ],
-    atencion: "Los dedos que no tocan descansan sobre las teclas, no en el aire.",
+    atencion: "Va bien si ningún dedo se levanta y todas las notas suenan parecido.",
   },
 ];
 
-export const PASOS = EJERCICIOS.flatMap(({ manos, ...e }) => manos.map((m) => ({ ...e, ...m })));
+export const PASOS = EJERCICIOS.flatMap(({ manos, pasos, ...e }) =>
+  manos.map((lado) => ({ ...e, lado, mano: NOMBRE[lado], pasos: pasos(lado) })));

@@ -1,6 +1,7 @@
 // Pantalla de mano suelta: calentamiento guiado, siempre con la izquierda primero.
 import { PASOS } from "./ejercicios.js";
 import { gestos, evaluarCaidas, evaluarParejo } from "./medidas.js";
+import { Animacion, formasDeMano } from "./figuras.js";
 import { Chequeo } from "./chequeo.js";
 import { guardarChequeo } from "./registro.js";
 
@@ -18,9 +19,11 @@ export class PantallaSuelta {
   #medido = false;
   #conectado = false;
   #reloj = null;
+  #animacion = new Animacion($("figura"), $("figura-leyenda"));
   #chequeo = new Chequeo($("chequeo-suelta"));
 
   constructor(piano) {
+    $("formas").append(formasDeMano());
     piano.addEventListener("conexion", ({ detail }) => {
       this.#conectado = detail.estado === "conectado";
       this.#pintarMedida();
@@ -43,10 +46,13 @@ export class PantallaSuelta {
     this.#notas = [];
     this.#medido = false;
     this.#chequeo.cerrar();
-    const { titulo, mano, pasos, atencion, segundos } = this.#paso;
+    const { titulo, mano, lado, figura, formas, postura, pasos, atencion, segundos } = this.#paso;
     $("ejercicio").hidden = false;
     $("ejercicio-cuenta").textContent = `${indice + 1} de ${PASOS.length} · ${mano}`;
     $("ejercicio-titulo").textContent = titulo;
+    $("ejercicio-postura").textContent = postura;
+    this.#animacion.mostrar(figura, lado === "izquierda");
+    $("formas").hidden = !formas;
     $("ejercicio-pasos").replaceChildren(...pasos.map((texto) =>
       Object.assign(document.createElement("li"), { textContent: texto })));
     $("ejercicio-atencion").textContent = atencion;

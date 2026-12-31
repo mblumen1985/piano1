@@ -120,13 +120,22 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
 .cuenta { font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; }
 
 /* Letra grande: se lee desde el atril. */
-#ejercicio { display: grid; gap: 16px; justify-items: start; padding: 24px 28px; }
+#ejercicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 12px 32px; align-content: start; align-items: start; padding: 20px 28px; }
+#ejercicio > * { grid-column: 1; justify-self: start; }
+#ejercicio > #ejercicio-figura { grid-column: 2; grid-row: 1 / span 9; justify-self: stretch; }
 #ejercicio-cuenta { color: var(--acento); font-weight: 600; font-size: 1.1rem; }
-#ejercicio-titulo { font-size: 2rem; line-height: 1.15; }
-#ejercicio-pasos { padding-left: 1.3em; font-size: 1.35rem; display: grid; gap: 8px; max-width: 46ch; }
-#ejercicio-atencion { font-size: 1.15rem; color: var(--suave); max-width: 56ch; }
-#ejercicio-medida { font-size: 1.25rem; font-weight: 600; min-height: 3em; max-width: 50ch; }
+#ejercicio-titulo { font-size: 1.9rem; line-height: 1.15; }
+#ejercicio-postura { font-size: 1.15rem; font-weight: 600; }
+#ejercicio-pasos { padding-left: 1.3em; font-size: 1.25rem; display: grid; gap: 8px; }
+#ejercicio-atencion { font-size: 1.1rem; color: var(--suave); }
+#ejercicio-medida { font-size: 1.2rem; font-weight: 600; min-height: 3em; }
 #ejercicio-tiempo { min-width: 12rem; font-variant-numeric: tabular-nums; }
+#ejercicio .opciones { align-self: end; }
+#figura { display: block; width: 100%; padding: 8px; background: var(--fondo); border-radius: 12px; }
+#figura.pausado { opacity: 0.75; }
+#figura svg, #formas svg { display: block; width: 100%; height: auto; }
+#figura-leyenda { text-align: center; font-size: 1.15rem; font-weight: 600; color: var(--acento); min-height: 3em; padding-top: 8px; }
+.nota { text-align: center; font-size: 0.85rem; color: var(--suave); }
 
 .hoja { background: #fff; border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px; min-height: 55vh; overflow: hidden; }
 #aviso-partitura:not(:empty) { padding: 24px; color: var(--suave); }
@@ -158,5 +167,7 @@ input[type="number"] { width: 5.5rem; margin-left: 6px; }
   #estado { flex-direction: column; align-items: stretch; }
   .lecturas { grid-template-columns: 1fr; }
   .toma { grid-template-columns: 1fr; gap: 6px; }
+  #ejercicio { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  #ejercicio > #ejercicio-figura { grid-column: 1; grid-row: auto; }
   nav { flex-wrap: wrap; }
 }
