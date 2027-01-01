@@ -87,6 +87,7 @@ export class Partitura {
                 midi: nota.halfTone + AJUSTE_MIDI,
                 duracion: nota.Length.RealValue * 4,
                 gracia: origen.IsGrace,
+                entrada: origen,
                 ligada: Boolean(nota.NoteTie && nota.NoteTie.StartNote !== nota),
                 adorno: Boolean(origen.OrnamentContainer),
                 elemento: dibujo.getSVGGElement(),

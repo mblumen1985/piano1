@@ -77,6 +77,12 @@ export class Espera {
     this.#pintar(true);
   }
 
+  /** Recupera la marca y el mensaje después de escuchar. */
+  retomar() {
+    this.#marcar(true);
+    this.#mensaje();
+  }
+
   volverAlFragmento() { this.seguirDesde(this.#seguidor.bucle.compas); }
 
   #empezar() {
@@ -170,7 +176,7 @@ export class Espera {
     }
     if (s.terminado) return this.#conResumen ? this.#final(s.resumen()) : `${this.#pieza} completo.`;
     if (s.empezado) return `Compás ${s.actual.compas}`;
-    return "Toca cuando quieras: la partitura te espera. Para repetir un compás, tócalo en la partitura.";
+    return "Toca cuando quieras: la partitura te espera. Para repetir o escuchar un compás, tócalo en la partitura.";
   }
 
   #final({ total, limpios, compases }) {

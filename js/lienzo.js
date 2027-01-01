@@ -15,8 +15,8 @@ export class Lienzo {
   #fijo = null; // compás recuadrado mientras se repite
   #hayNotas;
 
-  /** hayNotas(compas), repetir(compas) y seguir(compas): respuestas del modo activo al menú. */
-  constructor(ui, { hayNotas, repetir, seguir }) {
+  /** hayNotas(compas), repetir(compas), seguir(compas) y escuchar(compas, lento): respuestas del modo activo al menú. */
+  constructor(ui, { hayNotas, repetir, seguir, escuchar }) {
     this.#ui = ui;
     this.#menu = ui("menu-compas");
     this.#hayNotas = hayNotas;
@@ -28,6 +28,8 @@ export class Lienzo {
     this.#ui("partitura").addEventListener("click", (e) => this.#elegir(e));
     this.#ui("compas-repetir").addEventListener("click", elegir(repetir));
     this.#ui("compas-seguir").addEventListener("click", elegir(seguir));
+    this.#ui("compas-escuchar").addEventListener("click", elegir((compas) => escuchar(compas, false)));
+    this.#ui("compas-lento").addEventListener("click", elegir((compas) => escuchar(compas, true)));
     this.#ui("compas-cerrar").addEventListener("click", () => this.cerrarMenu());
     addEventListener("keydown", (e) => { if (e.key === "Escape") this.cerrarMenu(); });
   }
@@ -89,7 +91,7 @@ export class Lienzo {
     this.#elegido = cerca;
     const hayNotas = this.#hayNotas(cerca.compas);
     this.#ui("compas-nombre").textContent = hayNotas ? `Compás ${cerca.compas}` : `Compás ${cerca.compas}: aquí no hay notas que seguir`;
-    this.#ui("compas-repetir").hidden = this.#ui("compas-seguir").hidden = !hayNotas;
+    for (const id of ["repetir", "seguir", "escuchar", "lento"]) this.#ui(`compas-${id}`).hidden = !hayNotas;
     this.#menu.hidden = false;
     // Debajo del compás; si no cabe, encima.
     const marco = this.#menu.parentElement.getBoundingClientRect();

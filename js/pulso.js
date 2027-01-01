@@ -50,6 +50,16 @@ export class Pulso {
     });
   }
 
+  /** Tempo guardado de un fragmento, aunque no sea el que está abierto en este modo. */
+  tempoDe(clave, inicial = TEMPO.inicial) { return this.#tempos[clave] ?? inicial; }
+
+  /** Recupera la marca y el mensaje después de escuchar. */
+  retomar() {
+    if (this.#marcha) return;
+    this.#lienzo.marcar(this.#pasos[0]);
+    this.#mensaje();
+  }
+
   get tempo() { return this.#tempos[this.#clave] ?? this.#inicial; }
   set tempo(valor) {
     this.#tempos[this.#clave] = Math.min(TEMPO.max, Math.max(TEMPO.min, valor));

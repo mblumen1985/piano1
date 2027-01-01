@@ -877,6 +877,73 @@ def biblioteca():
     assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def escuchar():
+    """La tablet toca las notas escritas, a tempo, y devuelve la partitura donde estaba."""
+    espia = CON_PERMISO + """
+    window.sonidos = [];
+    const tocar = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (t) { sonidos.push([Math.round(69 + 12 * Math.log2(this.frequency.value / 440)), t]); tocar.call(this, t); };"""
+    pag = abrir(espia, pantalla="fuga")
+    pag.evaluate("simulado.enchufar()")
+    zona = pag.locator("#practica-pieza")
+    mensaje, boton = zona.locator(".p-mensaje"), zona.locator(".p-escuchar")
+    def sonado():
+        expect(boton).to_have_text("Escuchar", timeout=20000)
+        notas = pag.evaluate("sonidos.splice(0)")
+        acordes = {}
+        for midi, t in notas: acordes.setdefault(round(t, 3), set()).add(midi)
+        return [sorted(acordes[t]) for t in sorted(acordes)], sorted(acordes)
+    def menu(compas, nombre):
+        x = pag.evaluate("""n => { const c = [...document.querySelectorAll('#practica-pieza .vf-measure')].map(e => e.getBoundingClientRect())[n]; return [c.x + c.width / 2, c.y + c.height / 2]; }""", compas - 1)
+        pag.mouse.click(*x)
+        zona.locator(".p-menu-compas").get_by_role("button", name=nombre, exact=True).click()
+    pag.wait_for_selector("#piezas svg")
+    pag.wait_for_timeout(400)
+    foto(pag, "escuchar-antes")
+    # Un compás de la voz media: las notas escritas, a 76.
+    menu(1, "Escuchar")
+    expect(mensaje).to_have_text("Escuchando · compás 1")
+    foto(pag, "escuchar")
+    tocar(pag, [[60]])  # mientras suena, lo que toques no cuenta
+    acordes, tiempos = sonado()
+    assert acordes == pasos(1, 1, [0, 1], "fuga", "m"), acordes
+    assert abs((tiempos[-1] - tiempos[0]) - 3 * 60 / 76) < 0.02, tiempos  # del 2.º octavo al último
+    expect(mensaje).to_contain_text("Toca cuando quieras")
+    # Lento, al tempo de estudio; y parar a mitad.
+    menu(1, "Escuchar lento")
+    _, tiempos = sonado()
+    assert abs((tiempos[-1] - tiempos[0]) - 3 * 60 / 46) < 0.02, tiempos
+    boton.click()
+    expect(boton).to_have_text("Parar")
+    pag.wait_for_timeout(600)
+    boton.click()
+    expect(boton).to_have_text("Escuchar")
+    pag.evaluate("sonidos.splice(0)")
+    pag.wait_for_timeout(400)
+    assert pag.evaluate("sonidos.length") == 0
+    # El avance de la práctica no se pierde.
+    tocar(pag, pasos(1, 1, [0, 1], "fuga", "m"))
+    expect(mensaje).to_have_text("Compás 2")
+    boton.click()
+    expect(mensaje).to_contain_text("Escuchando")
+    boton.click()
+    expect(mensaje).to_have_text("Compás 2")
+    # Con metrónomo, empezar a tocar calla la escucha y al revés.
+    pag.locator("#estudio").get_by_text("Metrónomo", exact=True).click()
+    foto(pag, "escuchar-metronomo")
+    boton.click()
+    zona.locator(".p-tocar").click()
+    expect(boton).to_have_text("Escuchar")
+    expect(mensaje).to_contain_text("Entrada")
+    boton.click()
+    expect(zona.locator(".p-tocar")).to_have_text("Empezar")
+    expect(mensaje).to_contain_text("Escuchando")
+    pag.click("nav a[href='#hoy']")  # al salir se calla
+    pag.evaluate("sonidos.splice(0)")
+    pag.wait_for_timeout(400)
+    assert pag.evaluate("sonidos.length") == 0
+
+
 def propias():
     """Partituras del usuario: añadir, estudiar, recordar, reemplazar, errores y eliminar."""
     pag = abrir(CON_PERMISO, pantalla="piezas")
@@ -937,7 +1004,7 @@ SECCIONES = {
     "tecnica": tecnica, "niveles-a": lambda: niveles(0), "niveles-b": lambda: niveles(1),
     "metronomo": metronomo, "progreso": progreso,
     "compas": compas,
-    "versiones": versiones,
+    "versiones": versiones, "escuchar": escuchar,
     "conexion": conexion, "partitura": partitura, "espera": espera, "guia": guia, "suelta": suelta, "tension": tension,
     "izquierda": lambda: fragmentos("Izquierda", [1]),
     "derecha": lambda: fragmentos("Derecha", [0]),

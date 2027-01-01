@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css?v=fb179c4c32">
+  <link rel="stylesheet" href="css/estilo.css?v=7146fe309d">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="importmap">
 {
@@ -16,26 +16,27 @@
     "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
     "./js/dia.js": "./js/dia.js?v=2727597a70",
     "./js/ejercicios.js": "./js/ejercicios.js?v=e800e2d90f",
-    "./js/espera.js": "./js/espera.js?v=c48d89e094",
+    "./js/escucha.js": "./js/escucha.js?v=6719f1ad6c",
+    "./js/espera.js": "./js/espera.js?v=37bdf4cc37",
     "./js/figuras.js": "./js/figuras.js?v=e9f7db9015",
-    "./js/lienzo.js": "./js/lienzo.js?v=e75abb7f41",
+    "./js/lienzo.js": "./js/lienzo.js?v=88737b206b",
     "./js/medidas.js": "./js/medidas.js?v=2587bae4df",
     "./js/metronomo.js": "./js/metronomo.js?v=3b2d7ec258",
     "./js/midi.js": "./js/midi.js?v=9fca03ca41",
     "./js/musicxml.js": "./js/musicxml.js?v=ac9a3a224a",
     "./js/notas.js": "./js/notas.js?v=3f54f75671",
     "./js/pantalla-hoy.js": "./js/pantalla-hoy.js?v=8a52fbce69",
-    "./js/pantalla-piezas.js": "./js/pantalla-piezas.js?v=f78235baaf",
+    "./js/pantalla-piezas.js": "./js/pantalla-piezas.js?v=e92203958b",
     "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=ff38c5fa25",
     "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=edbccb3dfb",
-    "./js/partitura.js": "./js/partitura.js?v=6c74ade6fd",
-    "./js/piezas.js": "./js/piezas.js?v=792caef61f",
+    "./js/partitura.js": "./js/partitura.js?v=68357a5627",
+    "./js/piezas.js": "./js/piezas.js?v=7ce73c0289",
     "./js/plan.js": "./js/plan.js?v=c2f9a6bcc2",
-    "./js/practica.js": "./js/practica.js?v=28b2950121",
+    "./js/practica.js": "./js/practica.js?v=fcd61b9410",
     "./js/progreso.js": "./js/progreso.js?v=085e449208",
     "./js/propias.js": "./js/propias.js?v=f55fd6406d",
     "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
-    "./js/pulso.js": "./js/pulso.js?v=f54330ec37",
+    "./js/pulso.js": "./js/pulso.js?v=fc89e0322c",
     "./js/registro.js": "./js/registro.js?v=0503ea7f75",
     "./js/ritmo.js": "./js/ritmo.js?v=005eee7f37",
     "./js/seguidor.js": "./js/seguidor.js?v=21aa89989e",
@@ -354,6 +355,8 @@
         <button class="p-salir-compas ligero" type="button" hidden>Volver al fragmento</button>
         <button class="p-pausa ligero" type="button" hidden>Pausa</button>
         <button class="p-reiniciar ligero" type="button" hidden>Volver a empezar</button>
+        <button class="p-lento ligero" type="button">Escuchar lento</button>
+        <button class="p-escuchar ligero" type="button">Escuchar</button>
       </div>
     </div>
     <section class="p-chequeo" aria-live="polite"></section>
@@ -362,6 +365,8 @@
         <strong class="p-compas-nombre"></strong>
         <button class="p-compas-repetir" type="button">Repetir este compás</button>
         <button class="p-compas-seguir ligero" type="button">Seguir desde aquí</button>
+        <button class="p-compas-escuchar ligero" type="button">Escuchar</button>
+        <button class="p-compas-lento ligero" type="button">Escuchar lento</button>
         <button class="p-compas-cerrar ligero" type="button" aria-label="Cerrar">✕</button>
       </div>
       <p class="p-aviso-partitura" aria-live="polite"></p>

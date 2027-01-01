@@ -302,6 +302,6 @@ export class PantallaPiezas {
     if (this.#cargada !== p) return;
     // La clave del Vals se conserva para no perder los tempos guardados.
     const clave = `${p.id === "vals" ? "" : `${p.id}-`}${desde}-${hasta}-${mano}`;
-    this.#practica.ver({ ...this.#vista, clave, casillas: p.casillas, tempoInicial: p.tempo, tema: this.#tema });
+    this.#practica.ver({ ...this.#vista, clave, casillas: p.casillas, tempoInicial: p.tempo, tempoReal: p.tempoReal, tema: this.#tema });
   }
 }

@@ -2,7 +2,7 @@
 
 App web en español para practicar piano sin tensión. Se abre en Chrome (Android o escritorio) y escucha un piano digital conectado por USB mediante Web MIDI.
 
-**Estado:** seis piezas, partituras propias guardadas en el dispositivo, plan del día y técnica por niveles (soltar, correr, saltar): ejercicios de mano suelta, chequeo de tensión, metrónomo con análisis del ritmo, progreso con copia de respaldo, conexión con el piano, partitura del Vals Op. 64 n.º 1 por fragmentos y manos separadas, y modo espera (la partitura avanza contigo).
+**Estado:** seis piezas, partituras propias guardadas en el dispositivo, plan del día y técnica por niveles (soltar, correr, saltar): ejercicios de mano suelta, chequeo de tensión, metrónomo con análisis del ritmo, progreso con copia de respaldo, conexión con el piano, partitura del Vals Op. 64 n.º 1 por fragmentos y manos separadas, modo espera (la partitura avanza contigo) y escucha de un compás o fragmento, a tempo o lento.
 
 - Sin instalación, cuentas ni servidores: lo que tocas no sale de tu equipo.
 - Sin compilación: HTML, CSS y módulos de JavaScript.

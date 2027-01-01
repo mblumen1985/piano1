@@ -12,12 +12,12 @@ const PDMX = 'De la colección <a href="https://zenodo.org/records/15571083">PDM
 /**
  * casillas: primeras casillas [desde, hasta]; al tocar de corrido se salta a la segunda.
  * soloDerecha: primer compás de los fragmentos en que la izquierda descansa.
- * tempo: pulso inicial del metrónomo. empezar: índice del fragmento por el que conviene empezar.
+ * tempo: pulso inicial del metrónomo. tempoReal: velocidad aproximada de concierto, para escuchar. empezar: índice del fragmento por el que conviene empezar.
  * voces: se puede estudiar voz por voz; indica en qué fragmentos descansa cada una.
  */
 export const PIEZAS = [
   {
-    id: "vals", titulo: "Vals del Minuto", autor: "Chopin", epoca: "Romántico", obra: "Op. 64 n.º 1", tempo: 50, empezar: [1, 2, 0],
+    id: "vals", titulo: "Vals del Minuto", autor: "Chopin", epoca: "Romántico", obra: "Op. 64 n.º 1", tempo: 50, tempoReal: 210, empezar: [1, 2, 0],
     casillas: [[36, 36]], soloDerecha: [1, 70],
     nota: "Mano ligera en la figura que gira y vals en la izquierda.",
     fragmentos: [
@@ -30,7 +30,7 @@ export const PIEZAS = [
     creditos: 'Partitura digital de <a href="https://chopinscores.org">The Fryderyk Chopin Institute</a>, a partir de la primera edición de París, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>. Adaptada: convertida a MusicXML, con La bemol en el compás 34 y los acordes de la mano izquierda en su pentagrama. Aún no incluye digitación ni ligaduras de fraseo.',
   },
   {
-    id: "fuga", titulo: "Fuga en do menor", autor: "Bach", epoca: "Barroco", obra: "BWV 847, El clave bien temperado I", tempo: 46,
+    id: "fuga", titulo: "Fuga en do menor", autor: "Bach", epoca: "Barroco", obra: "BWV 847, El clave bien temperado I", tempo: 46, tempoReal: 76,
     voces: { baja: [1] }, zoom: 1.2,
     nota: "Tres voces y un tema que pasa de una a otra ocho veces. Se estudia voz por voz.",
     fragmentos: [
@@ -40,7 +40,7 @@ export const PIEZAS = [
     creditos: `Edición <a href="https://welltemperedclavier.org">Open Well-Tempered Clavier</a>, de MuseScore. ${PDMX} El reparto en voces y las entradas del tema se añadieron para esta app.`,
   },
   {
-    id: "k545", titulo: "Sonata fácil, primer movimiento", autor: "Mozart", epoca: "Clásico", obra: "K. 545", tempo: 54,
+    id: "k545", titulo: "Sonata fácil, primer movimiento", autor: "Mozart", epoca: "Clásico", obra: "K. 545", tempo: 54, tempoReal: 126,
     nota: "Escalas parejas y un acompañamiento que no debe pesar.",
     fragmentos: [
       [1, 4, "Primer tema"], [5, 8, "Escalas que bajan"], [9, 13, "Puente"], [14, 17, "Segundo tema"], [18, 21, "Arpegios entre manos"],
@@ -51,7 +51,7 @@ export const PIEZAS = [
     creditos: `Transcripción publicada en MuseScore. ${PDMX} Corregida con la edición impresa de 1878.`,
   },
   {
-    id: "liebestraum", titulo: "Liebestraum n.º 3", autor: "Liszt", epoca: "Romántico", obra: "S. 541", tempo: 60, zoom: 1,
+    id: "liebestraum", titulo: "Liebestraum n.º 3", autor: "Liszt", epoca: "Romántico", obra: "S. 541", tempo: 60, tempoReal: 112, zoom: 1,
     nota: "La melodía canta en el centro y las dos manos la comparten.",
     fragmentos: [
       [1, 7, "El canto"], [8, 13, "El canto, otra vez"], [14, 19, "Empieza a moverse"], [20, 25, "Hacia la cadencia"], [26, 27, "Primera cadencia"],
@@ -61,7 +61,7 @@ export const PIEZAS = [
     creditos: `Transcripción publicada en MuseScore. ${PDMX} Corregida tras compararla con otras dos ediciones.`,
   },
   {
-    id: "clair", titulo: "Claro de luna", autor: "Debussy", epoca: "Impresionista", obra: "Suite bergamasque, 3", tempo: 36, zoom: 1,
+    id: "clair", titulo: "Claro de luna", autor: "Debussy", epoca: "Impresionista", obra: "Suite bergamasque, 3", tempo: 36, tempoReal: 48, zoom: 1,
     nota: "Sonido suave y controlado, sin apretar para tocar piano.",
     fragmentos: [
       [1, 8, "Comienzo"], [9, 14, "Se abre"], [15, 18, "Tempo rubato"], [19, 22, "Acordes"], [23, 26, "Acordes, hacia abajo"], [27, 30, "Un poco mosso"],
@@ -70,7 +70,7 @@ export const PIEZAS = [
     creditos: `Transcripción publicada en MuseScore. ${PDMX} Corregida tras compararla con otras tres ediciones.`,
   },
   {
-    id: "arabesque", titulo: "Arabesque n.º 1", autor: "Debussy", epoca: "Impresionista", obra: "L. 66", tempo: 50, zoom: 1,
+    id: "arabesque", titulo: "Arabesque n.º 1", autor: "Debussy", epoca: "Impresionista", obra: "L. 66", tempo: 50, tempoReal: 92, zoom: 1,
     nota: "Tres notas contra dos, con las manos flotando.",
     fragmentos: [
       [1, 5, "Introducción"], [6, 12, "Tema"], [13, 18, "Crece"], [19, 25, "Responde"], [26, 32, "Ondas"], [33, 38, "Hacia el centro"],
