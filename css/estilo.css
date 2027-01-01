@@ -161,6 +161,19 @@ button.extra { display: grid; align-content: center; gap: 2px; min-height: 68px;
 button.extra span { color: var(--suave); }
 #hoy-manana { color: var(--suave); padding: 0 4px; }
 
+#biblioteca, #biblioteca-lista, #estudio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#biblioteca-lista section { display: grid; gap: 10px; }
+.obra { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.obra h3 { color: var(--tinta); font-size: 1.15rem; }
+.obra p { color: var(--suave); max-width: 62ch; }
+.obra .avance { color: var(--acento); font-weight: 600; }
+.obra .opciones { flex: none; }
+.puesta { background: #dff0ed; color: #174f4a; border-color: transparent; }
+.migas { display: flex; align-items: center; gap: 14px; }
+.migas .enlace { padding: 0; }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+#voz { width: 8.5rem; }
+
 /* Letra grande: se lee desde el atril. */
 .ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 12px 32px; align-content: start; align-items: start; padding: 20px 28px; }
 .ficha > * { grid-column: 1; justify-self: start; }
@@ -222,6 +235,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .p-menu-compas strong { padding: 0 6px; }
 .marca.duda { background: rgb(214 158 46 / 0.28); }
+.otra path { fill: #b7c4c2; stroke: #b7c4c2; }
+.tema path { fill: #6a4fb3; stroke: #6a4fb3; }
+.tema.otra path { fill: #b9abdf; stroke: #b9abdf; }
 .bien path { fill: #1f7a70; stroke: #1f7a70; }
 .repasar path { fill: #9a6200; stroke: #9a6200; }
 .creditos { font-size: 0.85rem; color: var(--suave); max-width: 90ch; }
@@ -245,6 +261,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   .lecturas, #caminos { grid-template-columns: 1fr; }
   .bloque { grid-template-columns: 2rem minmax(0, 1fr); }
   .bloque .opciones { grid-column: 1 / -1; justify-content: flex-start; }
+  .obra { flex-direction: column; align-items: stretch; }
   .reto { flex-direction: column; align-items: stretch; }
   .guia { flex-wrap: wrap; }
   .grupo-guia { flex: 0 1 auto; justify-content: flex-start; }

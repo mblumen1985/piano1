@@ -1,10 +1,10 @@
 // Pantalla Hoy: qué toca, qué falta, qué está hecho y qué más se puede hacer por gusto.
 import { tituloDe } from "./dia.js";
 import { camino } from "./tecnica.js";
+import { NOMBRE_MANO as MANO } from "./piezas.js";
 
 const $ = (id) => document.getElementById(id);
 const minutos = (s) => Math.floor(s / 60);
-const MANO = { izquierda: "mano izquierda", derecha: "mano derecha", juntas: "manos juntas" };
 const TIPO = { nuevo: "Lo nuevo", repaso: "Repaso", extra: "Avanzar" };
 
 const crear = (etiqueta, propiedades = {}, ...hijos) => {
@@ -82,8 +82,8 @@ export class PantallaHoy {
       : dia.segundos >= 3600 ? "Ya llevas una hora. Si sigues, haz antes una pausa larga."
       : cumplido ? "Lo de hoy ya está. Esto es solo si tienes tiempo y ganas."
       : "Puedes añadir lo que quieras, también antes de terminar el plan. No es obligatorio.";
-    const { tecnica, vals, suelta } = dia.extras;
-    const opciones = [...vals, ...tecnica, ...suelta];
+    const { tecnica, piezas, suelta } = dia.extras;
+    const opciones = [...piezas, ...tecnica, ...suelta];
     $("extras-opciones").replaceChildren(...opciones.map((b) => {
       const e = crear("button", { type: "button", className: "extra" }, crear("strong", { textContent: tituloDe(b) }), crear("span", { textContent: detalleDe(b) }));
       e.addEventListener("click", () => dia.anadir(b));
@@ -93,7 +93,7 @@ export class PantallaHoy {
 
   #manana() {
     const [, tecnica, nuevo] = this.#dia.manana.bloques;
-    $("hoy-manana").textContent = `Mañana toca «${tecnica.nombre}» en técnica y ${tituloDe(nuevo)}, con la ${MANO[nuevo.mano]}.`.replace("con la manos juntas", "con las manos juntas");
+    $("hoy-manana").textContent = `Mañana: «${tecnica.nombre}» en técnica y ${tituloDe(nuevo)} (${MANO[nuevo.mano]}).`;
   }
 
   /** Línea de las pantallas de práctica: en qué bloque estás y qué sigue. */

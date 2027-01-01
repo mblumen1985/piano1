@@ -5,46 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css?v=6442116b0a">
+  <link rel="stylesheet" href="css/estilo.css?v=fb179c4c32">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=3d86e19157",
+    "./js/app.js": "./js/app.js?v=0d209b2172",
     "./js/caminos.js": "./js/caminos.js?v=70c5fadf62",
     "./js/chequeo.js": "./js/chequeo.js?v=13938b0e65",
     "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
-    "./js/dia.js": "./js/dia.js?v=090225ff0e",
+    "./js/dia.js": "./js/dia.js?v=2727597a70",
     "./js/ejercicios.js": "./js/ejercicios.js?v=e800e2d90f",
     "./js/espera.js": "./js/espera.js?v=c48d89e094",
     "./js/figuras.js": "./js/figuras.js?v=e9f7db9015",
-    "./js/fragmentos.js": "./js/fragmentos.js?v=3c989186dc",
     "./js/lienzo.js": "./js/lienzo.js?v=e75abb7f41",
     "./js/medidas.js": "./js/medidas.js?v=2587bae4df",
-    "./js/metronomo.js": "./js/metronomo.js?v=b2f3de5d6d",
+    "./js/metronomo.js": "./js/metronomo.js?v=3b2d7ec258",
     "./js/midi.js": "./js/midi.js?v=9fca03ca41",
     "./js/musicxml.js": "./js/musicxml.js?v=ac9a3a224a",
     "./js/notas.js": "./js/notas.js?v=3f54f75671",
-    "./js/pantalla-hoy.js": "./js/pantalla-hoy.js?v=4de3d71fab",
-    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=fd34e20272",
-    "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=dd2b24a25c",
-    "./js/partitura.js": "./js/partitura.js?v=d586a0ef01",
-    "./js/plan.js": "./js/plan.js?v=cf13077258",
-    "./js/practica.js": "./js/practica.js?v=598eccb677",
-    "./js/progreso.js": "./js/progreso.js?v=2b50715949",
+    "./js/pantalla-hoy.js": "./js/pantalla-hoy.js?v=8a52fbce69",
+    "./js/pantalla-piezas.js": "./js/pantalla-piezas.js?v=f78235baaf",
+    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=ff38c5fa25",
+    "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=edbccb3dfb",
+    "./js/partitura.js": "./js/partitura.js?v=6c74ade6fd",
+    "./js/piezas.js": "./js/piezas.js?v=792caef61f",
+    "./js/plan.js": "./js/plan.js?v=c2f9a6bcc2",
+    "./js/practica.js": "./js/practica.js?v=28b2950121",
+    "./js/progreso.js": "./js/progreso.js?v=085e449208",
+    "./js/propias.js": "./js/propias.js?v=f55fd6406d",
     "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
-    "./js/pulso.js": "./js/pulso.js?v=014ea6463c",
-    "./js/registro.js": "./js/registro.js?v=0424f7a2fd",
-    "./js/ritmo.js": "./js/ritmo.js?v=1ce7f383b0",
-    "./js/seguidor.js": "./js/seguidor.js?v=726cdbd980",
+    "./js/pulso.js": "./js/pulso.js?v=f54330ec37",
+    "./js/registro.js": "./js/registro.js?v=0503ea7f75",
+    "./js/ritmo.js": "./js/ritmo.js?v=005eee7f37",
+    "./js/seguidor.js": "./js/seguidor.js?v=21aa89989e",
     "./js/suelta.js": "./js/suelta.js?v=f9bb96dba6",
     "./js/teclado.js": "./js/teclado.js?v=1db1e7c2e1",
-    "./js/tecnica.js": "./js/tecnica.js?v=e37562d73c",
-    "./js/vals.js": "./js/vals.js?v=aab1cbb7b7"
+    "./js/tecnica.js": "./js/tecnica.js?v=e37562d73c"
   }
 }
 </script>
-  <script type="module" src="js/app.js?v=3d86e19157"></script>
+  <script type="module" src="js/app.js?v=0d209b2172"></script>
 </head>
 <body>
   <header>
@@ -53,7 +54,7 @@
       <a href="#hoy">Hoy</a>
       <a href="#suelta">Mano suelta</a>
       <a href="#tecnica">Técnica</a>
-      <a href="#vals">Vals del Minuto</a>
+      <a href="#piezas">Piezas</a>
       <a href="#progreso">Progreso</a>
       <a href="#conexion">Conexión</a>
     </nav>
@@ -163,7 +164,22 @@
     </div>
   </main>
 
-  <main id="vals" hidden>
+  <main id="piezas" hidden>
+    <div id="biblioteca">
+      <section>
+        <h2>Tus piezas</h2>
+        <p class="explica">El plan de cada día se reparte entre las piezas que marques. Con dos o tres a la vez avanzas mejor que con muchas.</p>
+      </section>
+      <div id="biblioteca-lista"></div>
+      <section>
+        <h2>Añadir una partitura tuya</h2>
+        <p class="explica">Elige un archivo MusicXML (.musicxml, .xml o .mxl) de piano. Se guarda solo en esta tablet y no se envía a ningún sitio. Un PDF no sirve tal cual: hay que convertirlo antes.</p>
+        <label class="archivo"><input id="anadir-partitura" type="file"><span>Elegir archivo</span></label>
+        <p id="aviso-partituras" aria-live="polite"></p>
+      </section>
+    </div>
+    <div id="estudio" hidden>
+      <p class="migas"><button id="biblioteca-volver" class="enlace" type="button">‹ Piezas</button> <strong id="pieza-titulo"></strong></p>
     <div class="barra">
       <div class="grupo">
         <button id="anterior" class="ligero" type="button" aria-label="Fragmento anterior">‹</button>
@@ -176,6 +192,13 @@
         <label><input type="radio" name="mano" value="derecha"><span>Derecha</span></label>
         <label><input type="radio" name="mano" value="juntas"><span>Juntas</span></label>
       </fieldset>
+      <select id="voz" aria-label="Voz" hidden>
+        <option value="">Voces…</option>
+        <option value="alta">Voz alta</option>
+        <option value="media">Voz media</option>
+        <option value="baja">Voz baja</option>
+      </select>
+      <button id="tema" class="ligero" type="button" aria-pressed="false" hidden>Ver el tema</button>
       <fieldset class="segmentos">
         <legend>Modo</legend>
         <label><input type="radio" name="modo" value="espera"><span>Te espera</span></label>
@@ -191,13 +214,9 @@
       <label>al <input id="hasta" type="number" min="1" required></label>
       <button class="ligero">Mostrar</button>
     </form>
-    <div id="practica-vals" data-obra="partituras/vals-del-minuto.musicxml?v=94809d43e4"></div>
-    <p class="creditos">
-      Vals Op. 64 n.º 1 de Fryderyk Chopin. Partitura digital de
-      <a href="https://chopinscores.org">The Fryderyk Chopin Institute</a>, a partir de la primera edición de París,
-      con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a>.
-      Adaptada: convertida a MusicXML, con La bemol en el compás 34 y los acordes de la mano izquierda en su pentagrama. Aún no incluye digitación ni ligaduras de fraseo.
-    </p>
+    <div id="practica-pieza"></div>
+      <p id="pieza-creditos" class="creditos"></p>
+    </div>
   </main>
 
   <main id="progreso" hidden>
@@ -206,11 +225,11 @@
       <p id="resumen-hoy" class="destacado"></p>
     </section>
     <section>
-      <h2>El Vals, por fragmentos</h2>
+      <div class="titulo"><h2>Por fragmentos</h2><select id="progreso-pieza" aria-label="Pieza"></select></div>
       <p class="explica">Cómo quedó tu mano la última vez y el mejor tempo que tocaste suelto y bien. Toca una casilla para practicarla.</p>
       <div class="tabla"><table>
-        <thead><tr><th scope="col">Compases</th><th scope="col">Izquierda</th><th scope="col">Derecha</th><th scope="col">Juntas</th></tr></thead>
-        <tbody id="filas-vals"></tbody>
+        <thead><tr id="cabecera-pieza"></tr></thead>
+        <tbody id="filas-pieza"></tbody>
       </table></div>
     </section>
     <section>
@@ -305,7 +324,7 @@
       </li>
       <li>
         <h3>Prueba el Vals</h3>
-        <p>Abre <a href="#vals">Vals del Minuto</a>, elige el fragmento 5–12 y la mano izquierda. Toca muy lento y equivócate una vez a propósito.</p>
+        <p>Abre <a href="#piezas">Piezas</a>, entra en el Vals del Minuto, elige el fragmento 5–12 y la mano izquierda. Toca muy lento y equivócate una vez a propósito.</p>
         <p>Fíjate en si las notas se leen bien desde el atril, si la marca avanza al instante y si los colores ayudan o distraen. Prueba también los botones − y +. Después vuelve a esta guía.</p>
         <p>Si notas dolor o cansancio, para y descansa.</p>
       </li>
@@ -318,6 +337,8 @@
     </ol>
   </main>
 
+  <script type="application/json" id="archivos">{"arabesque": "partituras/arabesque.musicxml?v=6e6a7c18c1", "clair": "partituras/clair.musicxml?v=e4cdde7fd0", "fuga": "partituras/fuga.musicxml?v=230bc6e121", "k545": "partituras/k545.musicxml?v=d65925026e", "liebestraum": "partituras/liebestraum.musicxml?v=f03cd1a8f1", "vals": "partituras/vals.musicxml?v=94809d43e4"}</script>
+
   <template id="plantilla-practica">
     <div class="barra guia">
       <p><span class="p-mensaje" aria-live="polite"></span> <a class="p-conecta" href="#conexion">Conecta el piano</a></p>
@@ -325,7 +346,7 @@
         <div class="p-luces" aria-hidden="true"></div>
         <button class="p-sonido ligero" type="button"></button>
         <button class="p-tempo-menos ligero" type="button" aria-label="Más lento">−</button>
-        <p class="tempo"><span aria-hidden="true">♩ =</span> <output class="p-tempo" aria-label="Negras por minuto"></output></p>
+        <p class="tempo"><span class="p-figura" aria-hidden="true"></span> <output class="p-tempo" aria-label="Negras por minuto"></output></p>
         <button class="p-tempo-mas ligero" type="button" aria-label="Más rápido">+</button>
         <button class="p-tocar" type="button">Empezar</button>
       </div>

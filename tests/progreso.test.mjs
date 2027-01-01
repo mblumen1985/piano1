@@ -1,18 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tempoSuelto, tablaVals, resumirDias, porRepasar, crearCopia, leerCopia, novedades } from "../js/progreso.js";
+import { pieza } from "../js/piezas.js";
+import { tempoSuelto, tablaPieza, resumirDias, porRepasar, crearCopia, leerCopia, novedades } from "../js/progreso.js";
 
 const c = (extra) => ({ fecha: "2027-01-02T15:00:00.000Z", actividad: "vals", modo: "metronomo", desde: 5, hasta: 12, mano: "izquierda", sensacion: "suelto", tempo: 60, total: 10, limpios: 10, pulso: 1, compases: [], ...extra });
-const donde = { desde: 5, hasta: 12, mano: "izquierda" };
+const donde = { pieza: "vals", desde: 5, hasta: 12, mano: "izquierda" };
 
 test("el tempo suelto exige soltura, notas y pulso", () => {
   assert.equal(tempoSuelto([c({}), c({ tempo: 70, sensacion: "algo" }), c({ tempo: 80, pulso: 0.5 }), c({ tempo: 90, limpios: 5 }), c({ tempo: 100, mano: "derecha" })], donde), 60);
   assert.equal(tempoSuelto([], donde), null);
 });
 
-test("tabla del Vals", () => {
-  const fila = tablaVals([c({}), c({ sensacion: "tenso", tempo: 70 })])[1];
-  assert.deepEqual(fila.manos, [{ tempo: 60, ultima: "tenso" }, null, null]);
+test("tabla por fragmentos, también con registros antiguos", () => {
+  const fila = tablaPieza([c({}), c({ sensacion: "tenso", tempo: 70 })], pieza("vals"))[1];
+  assert.deepEqual(fila.partes, [{ tempo: 60, ultima: "tenso" }, null, null]);
 });
 
 test("días en hora local, del más reciente al más antiguo", () => {
@@ -22,7 +23,7 @@ test("días en hora local, del más reciente al más antiguo", () => {
 });
 
 test("por repasar: solo lo que falla más de una vez", () => {
-  assert.deepEqual(porRepasar([c({ compases: [7, 9] }), c({ compases: [7] }), { sensacion: "suelto" }]), [{ compas: 7, veces: 2 }]);
+  assert.deepEqual(porRepasar([c({ compases: [7, 9] }), c({ compases: [7] }), { sensacion: "suelto" }]), [{ pieza: "vals", compas: 7, veces: 2 }]);
 });
 
 test("copia: ida y vuelta, sin duplicar y con validación", () => {

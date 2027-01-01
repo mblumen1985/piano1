@@ -90,7 +90,7 @@ test("el reto alterna Soltar con los otros caminos", () => {
 test("mide si se sueltan las teclas", () => {
   const pasos = [0, 2].map((tiempo) => ({ compas: 1, tiempo, duracion: 1, notas: new Set([60, 72]), libres: new Set(), dibujos: [] }));
   const tocar = (largo) => {
-    const t = new Toma(programar(pasos, [1], 4).eventos, { inicio: 0, tempo: 60, medirSuelta: true });
+    const t = new Toma(programar(pasos, [{ compas: 1, largo: 4 }]).eventos, { inicio: 0, tempo: 60, medirSuelta: true });
     for (const i of [0, 2000]) {
       t.pulsar(60, i, 50); t.pulsar(72, i, 50);
       t.soltar(60, i + 300); t.soltar(72, i + largo);

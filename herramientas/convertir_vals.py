@@ -9,7 +9,7 @@ COMMIT = "95dfb105c1669c72d10b04088566154f12d3dc1c"
 URL = ("https://raw.githubusercontent.com/pl-wnifc/humdrum-chopin-first-editions/"
        f"{COMMIT}/kern/064_1-1-BR-001.krn")
 SHA256 = "eb769052bc4484e8e543873f516c206ba9d6d5021ab276fc1b66679dd18c23d4"
-SALIDA = pathlib.Path(__file__).resolve().parent.parent / "partituras" / "vals-del-minuto.musicxml"
+SALIDA = pathlib.Path(__file__).resolve().parent.parent / "partituras" / "vals.musicxml"
 DERECHOS = ("Fuente: The Fryderyk Chopin Institute (chopinscores.org), primera edición Brandus, París. "
             "CC BY 4.0. Adaptada: conversión a MusicXML, La bemol en el compás 34 y acordes de la "
             "mano izquierda escritos en su pentagrama.")

@@ -79,6 +79,15 @@ export class Practica {
   /** Al salir de la pantalla no debe seguir sonando el metrónomo. */
   detener() { this.pulso.detener(); }
 
+  /** Quita la partitura mientras llega otra. */
+  vaciar() {
+    this.detener();
+    this.#cargada = false;
+    this.#ui("partitura").querySelector("svg")?.remove();
+    this.lienzo.preparar([], []);
+    this.lienzo.marcar(null);
+  }
+
   async cargar(musicxml) {
     this.detener();
     this.#cargada = false;
@@ -88,7 +97,7 @@ export class Practica {
     this.#cargada = true;
   }
 
-  /** vista: { desde, hasta, mano, zoom, modo, clave, porCompas, tempoInicial, medirSuelta } */
+  /** vista: { desde, hasta, mano, zoom, modo, clave, casillas, tempoInicial, medirSuelta, tema } */
   ver(vista) {
     this.#vista = vista;
     this.#mostrar();
@@ -99,11 +108,12 @@ export class Practica {
     const vista = this.#vista;
     this.#partitura.mostrar(vista);
     const compases = this.#partitura.compases(vista);
-    this.#pasos = agrupar(this.#partitura.notas(vista));
+    this.#pasos = agrupar(this.#partitura.notas(vista), vista.casillas);
+    this.#partitura.destacar(vista, vista);
     this.lienzo.preparar(compases, this.#pasos);
     if (this.#conMetronomo) {
       this.espera.desactivar();
-      this.pulso.activar(this.#pasos, compases.map((c) => c.compas), vista.clave, vista);
+      this.pulso.activar(this.#pasos, compases, vista.clave, vista);
     } else {
       this.pulso.desactivar();
       this.espera.activar(this.#pasos, vista.clave);

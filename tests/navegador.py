@@ -3,8 +3,9 @@
 Uso: python3 tests/navegador.py [sección...]   (sin argumentos, todas)
 CAPTURAS=carpeta guarda imágenes.
 """
-import functools, http.server, json, os, pathlib, re, sys, threading
+import functools, http.server, io, json, os, pathlib, re, sys, threading
 import xml.etree.ElementTree as ET
+import zipfile
 from playwright.sync_api import sync_playwright, expect
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
@@ -62,16 +63,16 @@ def foto(pag, nombre):
 
 
 def responder(pag, texto):
-    pag.locator("#vals .p-chequeo").get_by_role("button", name=texto, exact=True).click()
+    pag.locator("#piezas .p-chequeo").get_by_role("button", name=texto, exact=True).click()
 
 
-obra = ET.parse(RAIZ / "partituras/vals-del-minuto.musicxml").getroot()
-
-def pasos(desde, hasta, partes):
-    """Alturas MIDI por paso, leídas del MusicXML sin pasar por la app."""
+def pasos(desde, hasta, partes, obra="vals", voz=None):
+    """Alturas MIDI por paso, leídas del MusicXML sin pasar por la app. partes: 0 derecha, 1 izquierda."""
     SEMI = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
-    salida = {}
-    for parte in [obra.findall("part")[i] for i in partes]:
+    raiz = ET.parse(RAIZ / f"partituras/{obra}.musicxml").getroot()
+    voces = json.loads(raiz.findtext(".//miscellaneous-field[@name='voces']") or "{}").get("notas", {})
+    salida, lista = {}, raiz.findall("part")
+    for indice, parte in enumerate(lista):
         div = 1
         for c in parte.findall("measure"):
             num, t, previo = int(c.get("number")), 0, 0
@@ -81,12 +82,15 @@ def pasos(desde, hasta, partes):
                 if e.tag == "forward": t += int(e.findtext("duration"))
                 if e.tag != "note" or e.find("grace") is not None: continue
                 if e.find("chord") is None: previo, t = t, t + int(e.findtext("duration"))
+                pentagrama = indice if len(lista) == 2 else int(e.findtext("staff") or 1) - 1
                 p = e.find("pitch")
-                if p is None or any(x.get("type") == "stop" for x in e.findall("tie")): continue
-                if desde <= num <= hasta:
-                    midi = 12 * (int(p.findtext("octave")) + 1) + SEMI[p.findtext("step")] + int(p.findtext("alter") or 0)
-                    salida.setdefault((num, round(previo / div, 2)), set()).add(midi)
+                if p is None or pentagrama not in partes or any(x.get("type") == "stop" for x in e.findall("tie")): continue
+                if not desde <= num <= hasta: continue
+                midi = 12 * (int(p.findtext("octave")) + 1) + SEMI[p.findtext("step")] + int(float(p.findtext("alter") or 0))
+                if voz and not any(m == midi and abs(x - previo / div) < 0.03 and voz in v for x, m, v in voces[str(num)]): continue
+                salida.setdefault((num, round(previo / div, 2)), set()).add(midi)
     return [sorted(salida[k]) for k in sorted(salida)]
+
 
 def tocar(pag, acordes):
     pag.evaluate("a => a.forEach(c => { c.forEach(n => simulado.enviar(0x90,n,60)); c.forEach(n => simulado.enviar(0x80,n,0)); })", acordes)
@@ -148,17 +152,17 @@ def partitura():
 
     def compases():
         """(compases, pentagramas) dibujados, según los id osmd-m<índice>-<pentagrama>."""
-        ids = pag.eval_on_selector_all("#vals .p-partitura [id^=osmd-m]", "e => e.map(x => x.id)")
+        ids = pag.eval_on_selector_all("#piezas .p-partitura [id^=osmd-m]", "e => e.map(x => x.id)")
         pares = [tuple(map(int, m.groups())) for i in ids if (m := re.fullmatch(r"osmd-m(\d+)-(\d+)", i))]
         return sorted({a + 1 for a, _ in pares}), len({b for _, b in pares})
 
     def altura():
-        return pag.locator("#vals .p-partitura svg").first.bounding_box()["height"]
+        return pag.locator("#piezas .p-partitura svg").first.bounding_box()["height"]
 
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     assert compases() == (list(range(5, 13)), 1), compases()
     foto(pag, "izquierda")
-    pag.locator("#vals").get_by_text("Juntas", exact=True).click()
+    pag.locator("#piezas").get_by_text("Juntas", exact=True).click()
     assert compases() == (list(range(5, 13)), 2), compases()
     foto(pag, "juntas")
     antes = altura()
@@ -179,70 +183,70 @@ def partitura():
     assert compases()[0] == list(range(33, 38)), compases()
     foto(pag, "repeticion")
     pag.reload()
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     assert compases() == (list(range(33, 38)), 2)
-    pag.locator("#vals").get_by_text("Derecha", exact=True).click()
+    pag.locator("#piezas").get_by_text("Derecha", exact=True).click()
     pag.select_option("#fragmento", "9")
     foto(pag, "trino")
-    pag.locator("#vals").get_by_text("Izquierda", exact=True).click()
+    pag.locator("#piezas").get_by_text("Izquierda", exact=True).click()
     pag.select_option("#fragmento", "4")
     foto(pag, "izquierda-29")
-    pag.locator("#vals").get_by_text("Juntas", exact=True).click()
+    pag.locator("#piezas").get_by_text("Juntas", exact=True).click()
     pag.select_option("#fragmento", "7")
     foto(pag, "adornos")
     pag.set_viewport_size({"width": 400, "height": 800})
     pag.wait_for_function("""() => document.documentElement.scrollWidth <= innerWidth &&
-        document.querySelector("#vals .p-partitura svg").getBoundingClientRect().right <= innerWidth""")
+        document.querySelector("#piezas .p-partitura svg").getBoundingClientRect().right <= innerWidth""")
     foto(pag, "estrecha")
 
 
 def espera():
     # Modo espera: toca con el piano simulado lo que pide la partitura.
     pag = abrir(CON_PERMISO, pantalla="vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
-    mensaje = pag.locator("#vals .p-mensaje")
-    expect(pag.locator("#vals .p-conecta")).to_be_visible()
+    pag.wait_for_selector("#piezas .p-partitura svg")
+    mensaje = pag.locator("#piezas .p-mensaje")
+    expect(pag.locator("#piezas .p-conecta")).to_be_visible()
     pag.evaluate("simulado.enchufar()")
-    expect(pag.locator("#vals .p-conecta")).to_be_hidden()
+    expect(pag.locator("#piezas .p-conecta")).to_be_hidden()
     expect(mensaje).to_contain_text("te espera")
-    expect(pag.locator("#vals .p-reiniciar")).to_be_hidden()
+    expect(pag.locator("#piezas .p-reiniciar")).to_be_hidden()
 
     izquierda = pasos(5, 12, [1])
     tocar(pag, izquierda[:4])
     expect(mensaje).to_have_text("Compás 6")
     tocar(pag, [[30]])
-    expect(pag.locator("#vals .marca")).to_have_class("marca duda")
+    expect(pag.locator("#piezas .marca")).to_have_class("marca duda")
     foto(pag, "espera")
     pag.click("#zoom-mas")  # redibujar no pierde el avance
     expect(mensaje).to_have_text("Compás 6")
-    assert pag.locator("#vals .bien").count() > 0
+    assert pag.locator("#piezas .bien").count() > 0
     pag.click("#zoom-menos")
     tocar(pag, izquierda[4:])
     expect(mensaje).to_have_text("Fragmento completo.")
     foto(pag, "chequeo")
     responder(pag, "Suelto")
     expect(mensaje).to_contain_text(f"A la primera: {len(izquierda) - 1} de {len(izquierda)}. Para repasar: compás 6.")
-    expect(pag.locator("#vals .marca")).to_be_hidden()
+    expect(pag.locator("#piezas .marca")).to_be_hidden()
     foto(pag, "espera-fin")
-    pag.click("#vals .p-reiniciar")
+    pag.click("#piezas .p-reiniciar")
     expect(mensaje).to_contain_text("te espera")
-    expect(pag.locator("#vals .bien, .repasar")).to_have_count(0)
+    expect(pag.locator("#piezas .bien, .repasar")).to_have_count(0)
 
     # Tocar en la pantalla de conexión no mueve la partitura.
     pag.click("nav a[href='#conexion']")
     expect(pag.locator("#conexion")).to_be_visible()
     tocar(pag, pasos(5, 12, [1])[:3])
-    pag.click("nav a[href='#vals']")
+    pag.click("nav a[href='#piezas']")
     expect(mensaje).to_contain_text("te espera")
 
 
 def fragmentos(etiqueta, partes):
     pag = abrir(CON_PERMISO, pantalla="vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     pag.evaluate("simulado.enchufar()")
-    mensaje = pag.locator("#vals .p-mensaje")
+    mensaje = pag.locator("#piezas .p-mensaje")
     # Todos los fragmentos, con cada mano y juntas, se completan sin fallos.
-    pag.locator("#vals").get_by_text(etiqueta, exact=True).click()
+    pag.locator("#piezas").get_by_text(etiqueta, exact=True).click()
     for i in range(16):
         pag.select_option("#fragmento", str(i))
         desde, hasta = map(int, re.match(r"(\d+)–(\d+)", pag.locator("#fragmento option:checked").inner_text()).groups())
@@ -341,22 +345,22 @@ def suelta():
 def tension():
     """La tensión decide lo que se propone tras cada fragmento."""
     pag = abrir(CON_PERMISO, pantalla="vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     pag.evaluate("simulado.enchufar()")
     mano = pag.locator("input[name=mano]:checked")
     boton = lambda t: pag.get_by_role("button", name=t, exact=True)
     tocar(pag, pasos(5, 12, [1]))
     responder(pag, "Algo tenso")
-    expect(boton("Ahora la derecha")).to_have_count(0)
+    expect(boton("Ahora, mano derecha")).to_have_count(0)
     boton("Repetir más lento").click()
-    expect(pag.locator("#vals .p-chequeo")).to_be_hidden()
+    expect(pag.locator("#piezas .p-chequeo")).to_be_hidden()
     tocar(pag, pasos(5, 12, [1]))
     responder(pag, "Suelto")
-    boton("Ahora la derecha").click()
+    boton("Ahora, mano derecha").click()
     expect(mano).to_have_value("derecha")
     tocar(pag, pasos(5, 12, [0]))
     responder(pag, "Suelto")
-    boton("Ahora juntas").click()
+    boton("Ahora, manos juntas").click()
     tocar(pag, pasos(5, 12, [0, 1]))
     responder(pag, "Tenso")
     foto(pag, "tenso")
@@ -369,7 +373,7 @@ def tension():
     expect(mano).to_have_value("izquierda")
     tocar(pag, pasos(13, 20, [1]))
     responder(pag, "Me duele")
-    expect(pag.locator("#vals .p-chequeo")).to_contain_text("profesional de salud")
+    expect(pag.locator("#piezas .p-chequeo")).to_contain_text("profesional de salud")
     expect(boton("Terminar por hoy")).to_be_visible()
     pag.wait_for_function(LEER + """.then(c => c.map(x => x.sensacion).join() === "algo,suelto,suelto,tenso,suelto,dolor"
       && c[1].desde === 5 && c[1].mano === "izquierda" && c[1].limpios === c[1].total && c[1].fuerza === 60)""")
@@ -381,7 +385,7 @@ def versiones():
     pedidos = []
     pag.on("request", lambda r: pedidos.append(r.url.removeprefix(URL)))
     pag.goto(f"{URL}#vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     propios = [u for u in pedidos if u.startswith(("js/", "css/", "partituras/"))]
     assert len(propios) == len(list((RAIZ / "js").glob("*.js"))) + 2, propios
     assert all("?v=" in u for u in propios), propios
@@ -390,9 +394,9 @@ def versiones():
 def compas():
     """Pausa, repetir un compás y seguir desde él."""
     pag = abrir(CON_PERMISO, pantalla="vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     pag.evaluate("simulado.enchufar()")
-    mensaje, menu = pag.locator("#vals .p-mensaje"), pag.locator("#vals .p-menu-compas")
+    mensaje, menu = pag.locator("#piezas .p-mensaje"), pag.locator("#piezas .p-menu-compas")
     boton = lambda t: pag.get_by_role("button", name=t, exact=True)
     c = {i: pasos(i, i, [1]) for i in range(5, 13)}
 
@@ -400,10 +404,10 @@ def compas():
         """Toca el centro del compás: su primer dibujo sale del id que pone OSMD."""
         caja = pag.locator(f"[id^='osmd-m{numero - 1}-']").first.bounding_box()
         pag.mouse.click(caja["x"] + caja["width"] * 0.7, caja["y"] + caja["height"] / 2)
-        expect(pag.locator("#vals .p-compas-nombre")).to_have_text(f"Compás {numero}")
-        t = pag.locator("#vals .tramo").bounding_box()
+        expect(pag.locator("#piezas .p-compas-nombre")).to_have_text(f"Compás {numero}")
+        t = pag.locator("#piezas .tramo").bounding_box()
         assert t["x"] - 3 <= caja["x"] + caja["width"] / 2 <= t["x"] + t["width"] + 3
-        m, h = menu.bounding_box(), pag.locator("#vals .hoja").bounding_box()
+        m, h = menu.bounding_box(), pag.locator("#piezas .hoja").bounding_box()
         assert m["x"] >= h["x"] and m["x"] + m["width"] <= h["x"] + h["width"] and m["y"] + m["height"] <= h["y"] + h["height"]
 
     # Pausa: se toca libre y luego continúa en el mismo sitio.
@@ -414,7 +418,7 @@ def compas():
     foto(pag, "pausa")
     boton("Continuar").click()
     expect(mensaje).to_have_text("Compás 6")
-    expect(pag.locator("#vals .marca")).to_have_class("marca")
+    expect(pag.locator("#piezas .marca")).to_have_class("marca")
 
     for numero in range(5, 13):
         elegir(numero)
@@ -430,27 +434,27 @@ def compas():
     expect(mensaje).to_have_text("Repitiendo el compás 7 · 2 vueltas")
     pag.click("#zoom-menos")
     tocar(pag, c[7][1:] + c[7] * 2)
-    expect(pag.locator("#vals .p-chequeo")).to_be_visible()  # a las cinco vueltas pregunta
+    expect(pag.locator("#piezas .p-chequeo")).to_be_visible()  # a las cinco vueltas pregunta
     tocar(pag, c[7])
     expect(mensaje).to_have_text("Repitiendo el compás 7 · 5 vueltas")
     responder(pag, "Algo tenso")
     boton("Repetir más lento").click()
     tocar(pag, c[7] * 5)
     responder(pag, "Suelto")
-    pag.locator("#vals .p-chequeo").get_by_role("button", name="Volver al fragmento").click()
+    pag.locator("#piezas .p-chequeo").get_by_role("button", name="Volver al fragmento").click()
     expect(mensaje).to_have_text("Compás 7")
     tocar(pag, sum((c[i] for i in range(7, 13)), []))
     expect(mensaje).to_have_text("Fragmento completo.")
     elegir(12)
     boton("Seguir desde aquí").click()
-    expect(pag.locator("#vals .p-chequeo")).to_be_hidden()
+    expect(pag.locator("#piezas .p-chequeo")).to_be_hidden()
     tocar(pag, c[12])
     responder(pag, "Suelto")
     pag.wait_for_function(LEER + """.then(c => c.length === 3 && c[0].modo === "compas" && c[0].desde === 7 && c[0].hasta === 7
       && c[0].vueltas === 5 && !("compas" in c[0]) && c[2].modo === "espera")""")
-    pag.click("#vals .p-reiniciar")
+    pag.click("#piezas .p-reiniciar")
     elegir(5)
-    pag.locator("#vals .p-compas-repetir").click()
+    pag.locator("#piezas .p-compas-repetir").click()
     boton("Volver al fragmento").click()
     expect(boton("Volver al fragmento")).to_be_hidden()
 
@@ -459,11 +463,11 @@ def compas():
     caja = pag.locator("[id^='osmd-m1-']").first.bounding_box()
     pag.mouse.click(caja["x"] + caja["width"] / 2, caja["y"] + caja["height"] / 2)
     expect(menu).to_contain_text("aquí no hay notas que seguir")
-    expect(pag.locator("#vals .p-compas-repetir")).to_be_hidden()
+    expect(pag.locator("#piezas .p-compas-repetir")).to_be_hidden()
 
 
 TOCAR_A_TEMPO = """async ([pasos, tempo, desvios, fuerza]) => {
-  const p = document.querySelector('#vals .p-partitura');
+  const p = document.querySelector('#piezas .p-partitura');
   delete p.dataset.inicio;
   document.querySelector('[data-pulsar]').click();
   while (!p.dataset.inicio) await new Promise(r => setTimeout(r, 5));
@@ -481,9 +485,9 @@ def metronomo():
     """Pulso, análisis, propuestas de tempo y repetición de un compás."""
     pag = abrir("""localStorage.vals ??= JSON.stringify({ desde: 5, hasta: 6, mano: 'izquierda', modo: 'metronomo' });
       localStorage.tempos ??= JSON.stringify({ '5-6-izquierda': 200 });""" + CON_PERMISO, pantalla="vals")
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.wait_for_selector("#piezas .p-partitura svg")
     pag.evaluate("simulado.enchufar()")
-    mensaje, tempo = pag.locator("#vals .p-mensaje"), pag.locator("#vals .p-tempo")
+    mensaje, tempo = pag.locator("#piezas .p-mensaje"), pag.locator("#piezas .p-tempo")
     boton = lambda t: pag.get_by_role("button", name=t, exact=True)
     vals = [[i, n] for i, n in enumerate(pasos(5, 6, [1]))]
 
@@ -492,10 +496,10 @@ def metronomo():
         pag.evaluate(TOCAR_A_TEMPO, [notas, a, list(desvios), fuerza])
 
     expect(tempo).to_have_text("200")
-    expect(pag.locator("#vals .p-pausa")).to_be_hidden()
+    expect(pag.locator("#piezas .p-pausa")).to_be_hidden()
     foto(pag, "metronomo")
     toma("Empezar", vals)
-    expect(pag.locator("#vals .p-chequeo")).to_be_visible()
+    expect(pag.locator("#piezas .p-chequeo")).to_be_visible()
     expect(boton("Empezar")).to_be_visible()
     responder(pag, "Suelto")
     expect(mensaje).to_have_text("Notas: 6 de 6. Pulso parejo.")
@@ -505,17 +509,17 @@ def metronomo():
     toma("Subir a 214", vals, a=214)
     expect(tempo).to_have_text("214")
     responder(pag, "Algo tenso")
-    expect(pag.locator("#vals .p-chequeo")).not_to_contain_text("Subir")
+    expect(pag.locator("#piezas .p-chequeo")).not_to_contain_text("Subir")
     toma("Bajar a 192", vals[:3] + vals[4:], fuerza=100, a=192)
     responder(pag, "Suelto")
     expect(mensaje).to_have_text("Notas: 5 de 6. Pulso parejo. Para repasar: compás 6. Sonó fuerte en compases 5 y 6: fíjate si ahí aprietas.")
-    expect(pag.locator("#vals .p-chequeo")).not_to_contain_text("Subir")
+    expect(pag.locator("#piezas .p-chequeo")).not_to_contain_text("Subir")
     boton("Seguir sin metrónomo").click()
     expect(mensaje).to_contain_text("te espera")
-    expect(pag.locator("#vals .p-pulso")).to_be_hidden()
+    expect(pag.locator("#piezas .p-pulso")).to_be_hidden()
 
     # Un compás en bucle: cinco vueltas y pregunta.
-    pag.locator("#vals").get_by_text("Metrónomo", exact=True).click()
+    pag.locator("#piezas").get_by_text("Metrónomo", exact=True).click()
     caja = pag.locator("[id^='osmd-m4-']").first.bounding_box()
     pag.mouse.click(caja["x"] + caja["width"] * 0.7, caja["y"] + caja["height"] / 2)
     c5 = pasos(5, 5, [1])
@@ -525,9 +529,9 @@ def metronomo():
 
     # Girar la tablet a mitad de la toma no la detiene.
     boton("Empezar").evaluate("b => { b.dataset.pulsar = 1; }")
-    pag.evaluate("setTimeout(() => { window.antes = document.querySelector('#vals .p-partitura svg'); }, 0)")
+    pag.evaluate("setTimeout(() => { window.antes = document.querySelector('#piezas .p-partitura svg'); }, 0)")
     pag.evaluate(f"a => {{ window.toma = ({TOCAR_A_TEMPO})(a); }}", [vals, 192, [0], 60])
-    pag.wait_for_function("document.querySelector('#vals .p-mensaje').textContent === 'Compás 5'")
+    pag.wait_for_function("document.querySelector('#piezas .p-mensaje').textContent === 'Compás 5'")
     pag.set_viewport_size({"width": 800, "height": 1100})
     pag.evaluate("window.toma")
     responder(pag, "Suelto")
@@ -542,10 +546,10 @@ def metronomo():
     expect(boton("Empezar")).to_be_visible()
     boton("Empezar").click()
     expect(mensaje).to_contain_text("No recibí ninguna nota")
-    expect(pag.locator("#vals .p-chequeo")).to_be_hidden()
+    expect(pag.locator("#piezas .p-chequeo")).to_be_hidden()
     boton("Empezar").click()
     pag.click("nav a[href='#progreso']")
-    pag.click("nav a[href='#vals']")
+    pag.click("nav a[href='#piezas']")
     expect(boton("Empezar")).to_be_visible()
     pag.wait_for_function(LEER + """.then(c => c.length === 5 && c.every(x => x.modo === "metronomo") && c[0].tempo === 200
       && c[0].pulso === 1 && c[2].fuertes.join() === "5,6" && c[3].desde === 5 && c[3].hasta === 5)""")
@@ -573,7 +577,7 @@ def progreso():
     hoy = pag.locator("#resumen-hoy")
     expect(hoy).to_have_text("Suelto en 2 de 2 chequeos.")
     expect(pag.locator("#filas-dias tr")).to_have_count(2)
-    celda = pag.get_by_role("button", name="Practicar 5–12, izquierda: Suelto · 54")
+    celda = pag.get_by_role("button", name="Practicar 5–12, mano izquierda: Suelto · 54")
     expect(celda).to_be_visible()
     foto(pag, "progreso")
     with pag.expect_download() as d: pag.click("#exportar")
@@ -585,14 +589,14 @@ def progreso():
     expect(pag.locator("#aviso-copia")).to_have_text("Ya tenías todo lo de esa copia.")
     pag.set_input_files("#importar", archivo("{}"))
     expect(pag.locator("#aviso-copia")).to_have_text("El archivo no es una copia de esta app.")
-    pag.get_by_role("button", name="Compás 7 · 2 veces").click()
-    expect(pag.locator("#vals")).to_be_visible()
-    pag.wait_for_selector("#vals .p-partitura svg")
+    pag.get_by_role("button", name="Vals del Minuto, compás 7 · 2 veces").click()
+    expect(pag.locator("#piezas")).to_be_visible()
+    pag.wait_for_selector("#piezas .p-partitura svg")
     expect(pag.locator("#desde")).to_have_value("7")
     pag.click("nav a[href='#progreso']")
     celda.click()
     expect(pag.locator("#fragmento option:checked")).to_contain_text("5–12")
-    pag.wait_for_function("document.querySelectorAll('#vals .p-partitura [id^=osmd-m]').length >= 8")
+    pag.wait_for_function("document.querySelectorAll('#piezas .p-partitura [id^=osmd-m]').length >= 8")
     pag.click("nav a[href='#progreso']")
     pag.set_viewport_size({"width": 400, "height": 800})
     assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -732,6 +736,8 @@ def hoy():
     expect(pag.locator("#hoy-resumen")).to_contain_text("de 15.")
     pag.click("#dia-corto")
     bloques.nth(2).get_by_role("button", name="Cambiar").click()
+    expect(bloques.nth(2)).to_contain_text("Fuga en do menor")
+    bloques.nth(2).get_by_role("button", name="Cambiar").click()
     expect(bloques.nth(2)).to_contain_text("13–20")
     expect(bloques.nth(1)).to_contain_text("Soltar, nivel 1")
     bloques.nth(1).get_by_role("button", name="Cambiar").click()
@@ -754,7 +760,7 @@ def hoy():
 
     # Vals: el tiempo cumple el bloque cuando ya hubo un chequeo.
     bloques.nth(2).get_by_role("button", name="Empezar").click()
-    pag.wait_for_selector("#vals svg")
+    pag.wait_for_selector("#piezas svg")
     expect(pag.locator("#fragmento option:checked")).to_contain_text("13–20")
     tocar(pag, pasos(13, 20, [1]))
     responder(pag, "Suelto")
@@ -794,7 +800,139 @@ def hoy():
     expect(pag.locator("#hoy-extras")).to_be_hidden()
 
 
+def obra(identificador):
+    """Todos los fragmentos de una pieza, con cada mano y cada voz, se dibujan y se completan sin fallos."""
+    pag = abrir(CON_PERMISO, pantalla=identificador)
+    pag.evaluate("simulado.enchufar()")
+    pag.wait_for_selector("#piezas svg")
+    mensaje, total = pag.locator("#piezas .p-mensaje"), pag.locator("#fragmento option").count() - 1
+    partes = {"Izquierda": [1], "Derecha": [0], "Juntas": [0, 1]}
+    if identificador == "fuga": partes |= {"alta": "a", "media": "m", "baja": "b"}
+    for i in range(total):
+        pag.select_option("#fragmento", str(i))
+        desde, hasta = map(int, re.match(r"(\d+)–(\d+)", pag.locator("#fragmento option:checked").inner_text()).groups())
+        for nombre, cual in partes.items():
+            if isinstance(cual, str): pag.select_option("#voz", nombre)
+            else: pag.locator("#estudio").get_by_text(nombre, exact=True).click()
+            acordes = pasos(desde, hasta, [0, 1], identificador, cual) if isinstance(cual, str) else pasos(desde, hasta, cual, identificador)
+            if i in (0, total // 2) and nombre in ("Juntas", "media"): foto(pag, f"obra-{identificador}-{i}-{nombre}")
+            ids = pag.eval_on_selector_all("#piezas .p-partitura [id^=osmd-m]", "e => e.map(x => x.id)")
+            dibujados = {int(m[1]) + 1 for x in ids if (m := re.fullmatch(r"osmd-m(\d+)-\d+", x))}
+            assert dibujados == set(range(desde, hasta + 1)), (identificador, desde, hasta, sorted(dibujados))
+            if not acordes:
+                expect(mensaje).to_contain_text("descansa")
+                continue
+            expect(mensaje).to_contain_text("te espera")
+            tocar(pag, acordes)
+            responder(pag, "Suelto")
+            expect(mensaje).to_contain_text(f"A la primera: {len(acordes)} de {len(acordes)}.")
+
+
+def biblioteca():
+    """Elegir piezas, el plan, el tema de la fuga y volver donde se estaba."""
+    pag = abrir(CON_PERMISO, pantalla="piezas")
+    pag.evaluate("simulado.enchufar()")
+    expect(pag.locator(".obra")).to_have_count(6)
+    ficha = lambda t: pag.locator(".obra", has_text=t)
+    foto(pag, "biblioteca")
+    expect(ficha("Fuga en do menor").get_by_role("button", name="✓ En mi plan")).to_be_visible()
+    ficha("Vals del Minuto").get_by_role("button", name="✓ En mi plan").click()
+    ficha("Claro de luna").get_by_role("button", name="Añadir a mi plan").click()
+    pag.click("nav a[href='#hoy']")
+    expect(pag.locator("#hoy-bloques li").nth(2)).to_contain_text("Fuga en do menor, compases 1–4")
+    expect(pag.locator("#extras-opciones")).to_contain_text("Claro de luna")
+    pag.locator("#hoy-bloques li").nth(2).get_by_role("button", name="Empezar").click()
+    expect(pag.locator("#pieza-titulo")).to_have_text("Bach: Fuga en do menor")
+    pag.wait_for_selector("#piezas svg")
+    expect(pag.locator("#voz")).to_have_value("media")
+    expect(pag.locator("#franja-texto")).to_contain_text("Bloque 3 de 3")
+    pag.select_option("#fragmento", "1")
+    pag.select_option("#voz", "baja")
+    assert pag.locator("#piezas .otra").count() > 20
+    pag.click("#tema")
+    assert pag.locator("#piezas .tema").count() > 10
+    foto(pag, "fuga-tema")
+    pag.click("#tema")
+    expect(pag.locator("#piezas .tema")).to_have_count(0)
+    pag.click("#biblioteca-volver")
+    ficha("Claro de luna").get_by_role("button", name="Estudiar").click()
+    expect(pag.locator("#pieza-titulo")).to_have_text("Debussy: Claro de luna")
+    expect(pag.locator("#voz")).to_be_hidden()
+    pag.wait_for_selector("#piezas svg")
+    # 9/8: tres luces por compás y negra con puntillo.
+    pag.locator("#estudio").get_by_text("Metrónomo", exact=True).click()
+    expect(pag.locator("#piezas .p-figura")).to_have_text("♩. =")
+    expect(pag.locator("#piezas .p-luces i")).to_have_count(3)
+    pag.click("#biblioteca-volver")
+    ficha("Fuga en do menor").get_by_role("button", name="Estudiar").click()
+    pag.wait_for_selector("#piezas svg")
+    expect(pag.locator("#voz")).to_have_value("baja")  # recuerda dónde estaba cada pieza
+    pag.click("nav a[href='#progreso']")
+    pag.select_option("#progreso-pieza", "fuga")
+    expect(pag.locator("#filas-pieza tr")).to_have_count(9)
+    expect(pag.locator("#cabecera-pieza")).to_contain_text("Voz media")
+    pag.click("nav a[href='#piezas']")
+    pag.click("#biblioteca-volver")
+    pag.set_viewport_size({"width": 400, "height": 800})
+    assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def propias():
+    """Partituras del usuario: añadir, estudiar, recordar, reemplazar, errores y eliminar."""
+    pag = abrir(CON_PERMISO, pantalla="piezas")
+    pag.evaluate("simulado.enchufar()")
+    campo, aviso = pag.locator("#anadir-partitura"), pag.locator("#aviso-partituras")
+    def subir(nombre, datos): campo.set_input_files({"name": nombre, "mimeType": "application/octet-stream", "buffer": datos})
+    # Piano con una parte de canto delante, 19 compases y empezando en anacrusa.
+    nota = lambda paso, octava, pent, dura: f"<note><pitch><step>{paso}</step><octave>{octava}</octave></pitch><duration>{dura}</duration><voice>{pent}</voice><type>{'quarter' if dura == 1 else 'whole'}</type><staff>{pent}</staff></note>"
+    def compas(i):
+        dura = 1 if i == 0 else 4
+        atributos = "<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number='1'><sign>G</sign><line>2</line></clef><clef number='2'><sign>F</sign><line>4</line></clef></attributes>" if i == 0 else ""
+        return f"<measure number='{i}'>{atributos}{nota('CDEFGAB'[i % 7], 5, 1, dura)}<backup><duration>{dura}</duration></backup>{nota('CDEFGAB'[i % 7], 3, 2, dura)}</measure>"
+    canto = "".join(f"<measure number='{i}'><note><rest/><duration>{1 if i == 0 else 4}</duration></note></measure>" for i in range(19))
+    xml = ("<?xml version='1.0' encoding='UTF-8'?><score-partwise version='4.0'><work><work-title>Canción &lt;b&gt;mía&lt;/b&gt;</work-title></work>"
+           "<identification><creator type='composer'>Alguien</creator></identification><part-list><score-part id='P1'><part-name>Voz</part-name></score-part>"
+           f"<score-part id='P2'><part-name>Piano</part-name></score-part></part-list><part id='P1'>{canto}</part><part id='P2'>{''.join(map(compas, range(19)))}</part></score-partwise>")
+    memoria = io.BytesIO()
+    with zipfile.ZipFile(memoria, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("META-INF/container.xml", "<container><rootfiles><rootfile full-path='obra.xml'/></rootfiles></container>")
+        z.writestr("obra.xml", xml)
+    for nombre, texto in (("a.pdf", "Un PDF es solo la imagen"), ("a.mid", "Un MIDI no trae"), ("a.mscz", "archivo de MuseScore"), ("a.xml", "No es un archivo MusicXML")):
+        subir(nombre, b"hola")
+        expect(aviso).to_contain_text(texto)
+    subir("comprada.mxl", memoria.getvalue())
+    expect(aviso).to_have_text("«Canción <b>mía</b>» ya está en Mis partituras, al final de la lista.")
+    subir("comprada.musicxml", xml.encode("utf-16"))  # la misma, sin comprimir: reemplaza
+    expect(pag.locator(".obra")).to_have_count(7)
+    ficha = pag.locator(".obra", has_text="Canción")
+    ficha.get_by_role("button", name="Añadir a mi plan").click()
+    pag.reload()
+    pag.evaluate("simulado.enchufar()")
+    ficha.get_by_role("button", name="Estudiar").click()
+    pag.wait_for_selector("#piezas svg")
+    expect(pag.locator("#fragmento option")).to_have_count(3)  # 1–8, 9–19 y otros compases
+    foto(pag, "propia")
+    for valor, (desde, hasta) in (("0", (1, 8)), ("1", (9, 19))):
+        pag.select_option("#fragmento", valor)
+        pag.locator("#estudio").get_by_text("Juntas", exact=True).click()
+        tocar(pag, [[48 + x, 72 + x] for x in ([0, 2, 4, 5, 7, 9, 11][(i - 1) % 7] for i in range(desde, hasta + 1))])
+        responder(pag, "Suelto")
+        expect(pag.locator("#piezas .p-mensaje")).to_contain_text(f"A la primera: {hasta - desde + 1} de {hasta - desde + 1}.")
+    pag.click("#biblioteca-volver")
+    ficha.get_by_role("button", name="Eliminar").click()
+    ficha.get_by_role("button", name="¿Eliminar la partitura?").click()
+    expect(pag.locator(".obra")).to_have_count(6)
+    for pantalla in ("hoy", "progreso"):  # el historial de una partitura eliminada no estorba
+        pag.click(f"nav a[href='#{pantalla}']")
+        pag.reload()
+        expect(pag.locator(f"#{pantalla}")).to_be_visible()
+    expect(pag.locator("#resumen-hoy")).to_contain_text("Suelto en 2 de 2")
+
+
 SECCIONES = {
+    "propias": propias,
+    "biblioteca": biblioteca,
+    **{x: (lambda x=x: obra(x)) for x in ("fuga", "k545", "liebestraum", "clair", "arabesque")},
     "hoy": hoy,
     "tecnica": tecnica, "niveles-a": lambda: niveles(0), "niveles-b": lambda: niveles(1),
     "metronomo": metronomo, "progreso": progreso,

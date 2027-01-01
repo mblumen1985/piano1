@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { crearPlan, bloquesDe, bloqueDe, anotar, reproducir, cumplido, pendientes, opcionesExtra, cambiar, porAprender, repasos, manosDe, segundosDe } from "../js/plan.js";
-import { FRAGMENTOS } from "../js/fragmentos.js";
+import { crearPlan, bloquesDe, bloqueDe, anotar, reproducir, cumplido, pendientes, opcionesExtra, cambiar, porAprender, repasos, segundosDe, actualizar } from "../js/plan.js";
+import { PIEZAS, pieza, partesDe } from "../js/piezas.js";
 
 const a = (dia, hora = 12, minuto = 0) => new Date(2027, 0, dia, hora, minuto);
 const v = (dia, desde, hasta, mano, extra = {}) => ({
@@ -44,8 +44,8 @@ test("repaso: a 1, 3 y 7 días, y al día siguiente si hubo tensión", () => {
 });
 
 test("con toda la pieza aprendida, trabaja el tempo", () => {
-  const h = FRAGMENTOS.flatMap((f) => manosDe(f).map((m) => v(1, f.desde, f.hasta, m)));
-  assert.equal(porAprender(h), null);
+  const h = pieza("vals").fragmentos.flatMap((f) => partesDe(f).map((m) => v(1, f.desde, f.hasta, m)));
+  assert.equal(porAprender(h, pieza("vals")), null);
   assert.equal(de(crearPlan(h, a(2)), "nuevo").modo, "metronomo");
 });
 
@@ -97,10 +97,10 @@ test("extras: segundo y tercer nivel, otro fragmento, sin repetir el plan", () =
     p.bloques.push(soltar);
   }
   assert.deepEqual(niveles, ["abrir", "octavas", "seguidas"]);
-  const [otro] = opcionesExtra(h, p, a(1)).vals;
+  const [otro] = opcionesExtra(h, p, a(1)).piezas;
   assert.equal(trozo(otro), "13-20 izquierda");
   p.bloques.push(otro);
-  assert.equal(trozo(opcionesExtra(h, p, a(1)).vals[0]), "1-4 derecha");
+  assert.equal(trozo(opcionesExtra(h, p, a(1)).piezas[0]), "1-4 derecha");
   assert.equal(new Set(p.bloques.map((b) => b.id)).size, p.bloques.length);
   assert.equal(minutos(p), 30); // lo extra no aumenta la cuota
   for (const b of p.bloques) if (!b.extra) b.hecho = true;
@@ -118,8 +118,27 @@ test("cambiar un bloque conserva su sitio y su tiempo", () => {
   assert.equal(cambiar(de(p, "suelta"), [], p, a(1)), null);
 });
 
-test("fuera de los bloques de Vals no se asigna nada", () => {
+test("fuera de los bloques de la pieza no se asigna nada", () => {
   const p = crearPlan([], a(1));
-  assert.equal(bloqueDe(p, { actividad: "vals", desde: 1, hasta: 12 }), null);
+  assert.equal(bloqueDe(p, { actividad: "pieza", pieza: "vals", desde: 1, hasta: 12 }), null);
   assert.equal(bloqueDe(p, null), null);
+});
+
+test("un plan guardado antes de haber varias piezas sigue valiendo", () => {
+  const viejo = { dia: "2027-01-01", bloques: [{ id: "nuevo", actividad: "vals", desde: 5, hasta: 12 }, { id: "suelta", actividad: "suelta" }] };
+  assert.deepEqual(actualizar(viejo).bloques[0], { id: "nuevo", actividad: "pieza", pieza: "vals", desde: 5, hasta: 12 });
+  assert.equal(actualizar(null), null);
+});
+
+test("el catálogo está bien formado", () => {
+  for (const p of PIEZAS) {
+    let siguiente = 1;
+    for (const f of p.fragmentos) {
+      assert.equal(f.desde, siguiente, `${p.id} ${f.desde}`);
+      assert.ok(f.hasta >= f.desde && f.hasta - f.desde < 12, `${p.id} ${f.desde}`);
+      siguiente = f.hasta + 1;
+    }
+    for (const d of p.soloDerecha) assert.ok(p.fragmentos.some((f) => f.desde === d));
+    for (const i of p.empezar) assert.ok(p.fragmentos[i]);
+  }
 });

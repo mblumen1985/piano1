@@ -1,0 +1,25 @@
+{
+  "liebestraum": [
+    {"compas": 19, "tiempo": 3.5, "antes": 63, "despues": ["E", 0, 4], "motivo": "Acorde de Mi mayor; así en otras dos ediciones"},
+    {"compas": 19, "tiempo": 5.5, "antes": 63, "despues": ["E", 0, 4], "motivo": "Igual que la anterior"},
+    {"compas": 20, "tiempo": 3.5, "antes": 60, "despues": ["C", 1, 4], "motivo": "Acorde de Do sostenido menor; así en otras dos ediciones"},
+    {"compas": 20, "tiempo": 5.5, "antes": 60, "despues": ["C", 1, 4], "motivo": "Igual que la anterior"},
+    {"compas": 33, "tiempo": 3, "antes": 66, "cual": 2, "despues": ["D", 1, 4], "motivo": "Resolución del Do doble sostenido en la segunda voz; así en otras dos ediciones"},
+    {"compas": 39, "tiempo": 0, "antes": 52, "despues": ["C", 0, 3], "motivo": "Octava de Do en el bajo; así en otras dos ediciones"},
+    {"compas": 61, "tiempo": 16, "antes": 76, "despues": ["E", -1, 5], "motivo": "Secuencia cromática; así en otras dos ediciones"}
+  ],
+  "clair": [
+    {"compas": 11, "tiempo": 1, "junto": 75, "anadir": ["E", -1, 4], "motivo": "Octava de la melodía; está en otras tres ediciones"},
+    {"compas": 42, "tiempo": 3, "junto": 64, "anadir": ["A", 0, 3], "motivo": "Está en otras tres ediciones"},
+    {"compas": 49, "tiempo": 1.5, "antes": 68, "despues": ["G", -1, 4], "motivo": "Así en otras tres ediciones"}
+  ],
+  "arabesque": [
+    {"compas": 23, "tiempo": 3, "antes": 63, "despues": ["D", 0, 4], "motivo": "Así en otras tres ediciones"}
+  ],
+  "k545": [
+    {"compas": 7, "tiempo": 0, "antes": 59, "despues": ["C", 0, 4], "motivo": "Así en la edición impresa de 1878"},
+    {"compas": 37, "tiempo": 0, "antes": 45, "despues": ["C", 0, 3], "motivo": "Así en la edición impresa de 1878"},
+    {"compas": 68, "tiempo": 3.5, "antes": 52, "despues": ["F", 1, 3], "motivo": "Mismo acorde que en el resto del compás"},
+    {"compas": 73, "tiempo": 1, "junto": 60, "anadir": ["C", 0, 3], "motivo": "Octava del bajo en la edición impresa de 1878"}
+  ]
+}

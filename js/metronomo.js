@@ -10,20 +10,20 @@ export class Metronomo {
 
   /**
    * Empieza a contar. Debe llamarse desde un toque del usuario.
-   * Devuelve el instante (reloj de performance, ms) del pulso 0.
+   * clics: [{ segundo, acento }] desde el comienzo. Devuelve ese comienzo en el reloj de performance (ms).
    */
-  async empezar({ tempo, porCompas, pulsos, sonido }) {
+  async empezar({ clics, sonido }) {
     this.parar();
     this.#audio ??= new AudioContext({ latencyHint: "interactive" });
     await this.#audio.resume();
     this.#salida = this.#audio.createGain();
     this.#salida.gain.value = sonido ? 1 : 0;
     this.#salida.connect(this.#audio.destination);
-    const intervalo = 60 / tempo, inicio = this.#audio.currentTime + 0.2;
+    const inicio = this.#audio.currentTime + 0.2;
     let siguiente = 0;
     const programar = () => {
-      while (siguiente < pulsos && inicio + siguiente * intervalo < this.#audio.currentTime + ADELANTO) {
-        this.#clic(inicio + siguiente * intervalo, siguiente % porCompas === 0);
+      while (siguiente < clics.length && inicio + clics[siguiente].segundo < this.#audio.currentTime + ADELANTO) {
+        this.#clic(inicio + clics[siguiente].segundo, clics[siguiente].acento);
         siguiente++;
       }
     };

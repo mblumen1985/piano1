@@ -1,12 +1,9 @@
 // Modo espera: sigue lo que tocas y avanza solo cuando el paso está completo. Sin DOM.
 
-const PRIMERA_CASILLA = 36, SEGUNDA_CASILLA = 37;
-
-/** Compases que se tocan, en orden. Con las dos casillas a la vista se va a la segunda. */
-export const recorrido = (compases) =>
-  [PRIMERA_CASILLA - 1, PRIMERA_CASILLA, SEGUNDA_CASILLA].every((c) => compases.includes(c))
-    ? compases.filter((c) => c !== PRIMERA_CASILLA)
-    : compases;
+/** Compases que se tocan, en orden: con las dos casillas a la vista se va a la segunda. casillas: [[desde, hasta]]. */
+export const recorrido = (compases, casillas = []) =>
+  casillas.reduce((lista, [a, b]) =>
+    (compases.includes(a - 1) && compases.includes(b + 1) ? lista.filter((c) => c < a || c > b) : lista), compases);
 
 /**
  * Agrupa las notas dibujadas en pasos: todo lo que suena a la vez.
@@ -15,13 +12,13 @@ export const recorrido = (compases) =>
  *
  * "libres" son las notas de adorno: se aceptan, pero no se exigen.
  */
-export function agrupar(notas) {
-  const tocados = recorrido([...new Set(notas.map((n) => n.compas))]);
+export function agrupar(notas, casillas = []) {
+  const tocados = recorrido([...new Set(notas.map((n) => n.compas))], casillas);
 
   const pasos = new Map();
   for (const nota of notas) {
     if (!tocados.includes(nota.compas)) continue;
-    const clave = nota.compas * 1000 + Math.round(nota.tiempo * 24) / 24;
+    const clave = nota.compas * 1000 + Math.round(nota.tiempo * 96) / 96;
     if (!pasos.has(clave))
       pasos.set(clave, { clave, compas: nota.compas, tiempo: nota.tiempo, duracion: nota.duracion, notas: new Set(), libres: new Set(), dibujos: [] });
     const paso = pasos.get(clave);

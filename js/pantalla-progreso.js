@@ -1,8 +1,9 @@
 // Pantalla de progreso: soltura primero, después tempos y compases por repasar. Copia de respaldo.
 import { leerChequeos, leerDias, importar } from "./registro.js";
-import { resumirDias, tablaVals, porRepasar, crearCopia, leerCopia, novedades, diaDe, MANOS } from "./progreso.js";
+import { resumirDias, tablaPieza, porRepasar, crearCopia, leerCopia, novedades, diaDe } from "./progreso.js";
 import { CAMINOS } from "./tecnica.js";
 import { estadoNivel } from "./caminos.js";
+import { PIEZAS, MANOS, VOCES, NOMBRE_MANO, pieza, piezaDe } from "./piezas.js";
 import { SENSACIONES } from "./chequeo.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,19 +21,24 @@ const minutos = (segundos) => (segundos >= 60 ? `${Math.round(segundos / 60)} mi
 export class PantallaProgreso {
   #elegir;
 
-  /** elegir({ desde, hasta, mano }): abre ese fragmento en el Vals. */
+  /** elegir({ pieza, desde, hasta, mano }): abre ese fragmento para estudiarlo. */
   constructor(elegir) {
     this.#elegir = elegir;
+    $("progreso-pieza").addEventListener("change", async () => this.#pieza(await leerChequeos()));
     $("exportar").addEventListener("click", () => this.#exportar());
     $("importar").addEventListener("change", (e) => this.#importar(e.target));
   }
 
   async abrir() {
+    $("progreso-pieza").replaceChildren(...PIEZAS.map((p) => new Option(`${p.autor}: ${p.titulo}`, p.id)));
     try {
       const [chequeos, dias] = await Promise.all([leerChequeos(), leerDias()]);
       this.#hoy(chequeos, dias);
       this.#dias(chequeos, dias);
-      this.#vals(chequeos);
+      // Al entrar, la pieza que se tocó por última vez.
+      const reciente = chequeos.map(piezaDe).findLast(pieza);
+      if (reciente) $("progreso-pieza").value = reciente;
+      this.#pieza(chequeos);
       this.#tecnica(chequeos);
       this.#repasar(chequeos);
       this.#copia(chequeos.length);
@@ -60,14 +66,16 @@ export class PantallaProgreso {
         ...[minutos(f.segundos), f.suelto, f.algo, f.tenso, f.dolor].map((v) => crear("td", { textContent: v || "—" })))));
   }
 
-  #vals(chequeos) {
-    $("filas-vals").replaceChildren(...tablaVals(chequeos).map((f) =>
+  #pieza(chequeos) {
+    const p = pieza($("progreso-pieza").value), partes = p.voces ? [...VOCES, "juntas"] : MANOS;
+    $("cabecera-pieza").replaceChildren(...["compases", ...partes.map((m) => NOMBRE_MANO[m])].map((t) => crear("th", { scope: "col", textContent: t[0].toUpperCase() + t.slice(1) })));
+    $("filas-pieza").replaceChildren(...tablaPieza(chequeos, p, partes).map((f) =>
       crear("tr", {}, crear("th", { scope: "row", textContent: `${f.desde}–${f.hasta} · ${f.nombre}` }),
-        ...f.manos.map((celda, i) => {
+        ...f.partes.map((celda, i) => {
           const texto = !celda ? "—" : celda.tempo ? `${SENSACIONES[celda.ultima].texto} · ${celda.tempo}` : SENSACIONES[celda.ultima].texto;
           const boton = crear("button", { type: "button", className: `celda ${celda?.ultima ?? ""}`, textContent: texto });
-          boton.setAttribute("aria-label", `Practicar ${f.desde}–${f.hasta}, ${MANOS[i]}: ${celda ? texto : "sin tocar"}`);
-          boton.addEventListener("click", () => this.#elegir({ desde: f.desde, hasta: f.hasta, mano: MANOS[i] }));
+          boton.setAttribute("aria-label", `Practicar ${f.desde}–${f.hasta}, ${NOMBRE_MANO[partes[i]]}: ${celda ? texto : "sin tocar"}`);
+          boton.addEventListener("click", () => this.#elegir({ pieza: p.id, desde: f.desde, hasta: f.hasta, mano: partes[i] }));
           return crear("td", {}, boton);
         }))));
   }
@@ -80,10 +88,10 @@ export class PantallaProgreso {
   }
 
   #repasar(chequeos) {
-    const lista = porRepasar(chequeos);
-    $("repasar").replaceChildren(...lista.map(({ compas, veces }) => {
-      const boton = crear("button", { type: "button", className: "ligero", textContent: `Compás ${compas} · ${veces} veces` });
-      boton.addEventListener("click", () => this.#elegir({ desde: compas, hasta: compas }));
+    const lista = porRepasar(chequeos.filter((c) => pieza(piezaDe(c))));
+    $("repasar").replaceChildren(...lista.map(({ pieza: id, compas, veces }) => {
+      const boton = crear("button", { type: "button", className: "ligero", textContent: `${pieza(id).titulo}, compás ${compas} · ${veces} veces` });
+      boton.addEventListener("click", () => this.#elegir({ pieza: id, desde: compas, hasta: compas }));
       return boton;
     }));
     $("sin-repasar").hidden = lista.length > 0;

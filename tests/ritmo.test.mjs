@@ -6,18 +6,29 @@ import { agrupar, recorrido } from "../js/seguidor.js";
 const n = (compas, tiempo, midi, extra = {}) => ({ compas, tiempo, midi, gracia: false, ligada: false, adorno: false, ...extra });
 const compases = [1, 2, 3, 4];
 const pasos = agrupar(compases.flatMap((c) => [0, 1, 2].map((t) => n(c, t, 60 + t))));
-const nueva = (tempo = 60) => new Toma(programar(pasos, compases, 3).eventos, { inicio: 1000, tempo });
+const tres = (l) => l.map((compas) => ({ compas, largo: 3 }));
+const nueva = (tempo = 60) => new Toma(programar(pasos, tres(compases)).eventos, { inicio: 1000, tempo });
 /** desvio(i): ms respecto al pulso exacto. */
 const tocar = (toma, desvio, omitir = []) => toma.eventos.forEach((e, i) => {
   if (!omitir.includes(i)) for (const nota of e.paso.notas) toma.pulsar(nota, e.instante + desvio(i), 60);
 });
 
-test("programar: silencios, vueltas y casillas", () => {
-  const { eventos, pulsos } = programar(pasos.filter((p) => p.compas !== 2), [1, 2, 3], 3, 2);
-  assert.equal(pulsos, 18);
-  assert.deepEqual(eventos.map((e) => e.pulso), [0, 1, 2, 6, 7, 8, 9, 10, 11, 15, 16, 17]);
-  assert.deepEqual(recorrido([35, 36, 37]), [35, 37]);
-  assert.deepEqual(recorrido([36, 37]), [36, 37]);
+test("programar: silencios, vueltas, compases desiguales y casillas", () => {
+  const { eventos, largo } = programar(pasos.filter((p) => p.compas !== 2), tres([1, 2, 3]), 2);
+  assert.equal(largo, 18);
+  assert.deepEqual(eventos.map((e) => e.negra), [0, 1, 2, 6, 7, 8, 9, 10, 11, 15, 16, 17]);
+  const anacrusa = programar(agrupar([n(1, 0, 60), n(2, 0, 62), n(2, 3, 64)]), [{ compas: 1, largo: 1 }, { compas: 2, largo: 4.5 }]);
+  assert.deepEqual(anacrusa.eventos.map((e) => e.negra), [0, 1, 4]);
+  assert.equal(anacrusa.largo, 5.5);
+  assert.deepEqual(recorrido([35, 36, 37], [[36, 36]]), [35, 37]);
+  assert.deepEqual(recorrido([36, 37], [[36, 36]]), [36, 37]);
+  assert.deepEqual(recorrido([7, 8, 9, 10, 11], [[8, 9]]), [7, 10, 11]);
+});
+
+test("pulso con puntillo: a 60, una corchea de 9/8 dura un tercio de segundo", () => {
+  const p = agrupar([0, 0.5, 1, 1.5].map((t) => n(1, t, 60 + t * 2)));
+  const t = new Toma(programar(p, [{ compas: 1, largo: 4.5 }]).eventos, { inicio: 0, tempo: 60, unidad: 1.5 });
+  assert.deepEqual(t.eventos.map((e) => Math.round(e.instante)), [0, 333, 667, 1000]);
 });
 
 test("un retraso constante no cuenta como error de ritmo", () => {
@@ -60,7 +71,7 @@ test("notas que faltan y notas de más", () => {
 
 test("adornos aceptados y golpes fuertes señalados", () => {
   const p = agrupar([n(1, 0, 68, { adorno: true }), n(1, 2, 70)]);
-  const t = new Toma(programar(p, [1], 3).eventos, { inicio: 0, tempo: 60 });
+  const t = new Toma(programar(p, tres([1])).eventos, { inicio: 0, tempo: 60 });
   t.pulsar(70, 0, 60); // nota auxiliar, lejos del 70 escrito
   t.pulsar(68, 60, 95);
   t.pulsar(70, 2000, 60);

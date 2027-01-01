@@ -2,16 +2,19 @@
 import { Piano } from "./midi.js";
 import { iniciarConexion } from "./conexion.js";
 import { iniciarPrueba } from "./prueba.js";
+import { cargarPropias } from "./propias.js";
 import { Dia } from "./dia.js";
 import { PantallaHoy } from "./pantalla-hoy.js";
 import { PantallaSuelta } from "./suelta.js";
 import { PantallaTecnica } from "./pantalla-tecnica.js";
-import { PantallaVals } from "./vals.js";
+import { PantallaPiezas } from "./pantalla-piezas.js";
+import { pieza } from "./piezas.js";
 import { PantallaProgreso } from "./pantalla-progreso.js";
 
-const PANTALLAS = ["hoy", "suelta", "tecnica", "vals", "progreso", "conexion", "prueba"];
+const PANTALLAS = ["hoy", "suelta", "tecnica", "piezas", "progreso", "conexion", "prueba"];
 const ir = (pantalla) => { location.hash = pantalla; };
 
+await cargarPropias();
 const piano = new Piano();
 iniciarConexion(piano);
 iniciarPrueba(piano);
@@ -19,23 +22,27 @@ const dia = new Dia(piano, {
   hoy: () => ir("hoy"),
   suelta: () => ir("suelta"),
   tecnica: (bloque) => { tecnica.elegir(bloque); ir("tecnica"); },
-  vals: (bloque) => { vals.elegir({ modo: "espera", ...bloque }); ir("vals"); },
+  pieza: (bloque) => { piezas.elegir({ modo: "espera", ...bloque }); ir("piezas"); },
 });
 new PantallaHoy(dia);
 await dia.preparar();
 new PantallaSuelta(piano, dia);
-const vals = new PantallaVals(piano, dia);
+const piezas = new PantallaPiezas(piano, dia);
 const tecnica = new PantallaTecnica(piano, dia);
-const progreso = new PantallaProgreso((fragmento) => { vals.elegir(fragmento); ir("vals"); });
+const progreso = new PantallaProgreso((fragmento) => { piezas.elegir(fragmento); ir("piezas"); });
 
 function navegar() {
-  const pedida = location.hash.slice(1);
+  let pedida = location.hash.slice(1);
+  if (pieza(pedida)) { // #vals, #fuga...: directo a esa pieza
+    piezas.mostrar(pedida);
+    pedida = "piezas";
+  }
   const actual = PANTALLAS.includes(pedida) ? pedida : PANTALLAS[0];
   for (const id of PANTALLAS) document.getElementById(id).hidden = id !== actual;
   for (const enlace of document.querySelectorAll("nav a"))
     enlace.toggleAttribute("aria-current", enlace.hash === `#${actual}`);
-  if (actual === "vals") vals.abrir();
-  else vals.cerrar();
+  if (actual === "piezas") piezas.abrir();
+  else piezas.cerrar();
   if (actual === "tecnica") tecnica.abrir();
   else tecnica.cerrar();
   if (actual === "progreso") progreso.abrir();

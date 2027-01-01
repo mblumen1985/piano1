@@ -21,7 +21,10 @@ def versionar(html):
     mapa = json.dumps({"imports": modulos}, indent=2)
     html, n = re.subn(r'(<script type="importmap">).*?(</script>)', lambda m: f"{m[1]}\n{mapa}\n{m[2]}", html, flags=re.S)
     assert n == 1
-    for ruta in ("css/estilo.css", "js/app.js", "partituras/vals-del-minuto.musicxml"):
+    obras = {p.stem: con_huella(f"partituras/{p.name}") for p in sorted((RAIZ / "partituras").glob("*.musicxml"))}
+    html, n = re.subn(r'(<script type="application/json" id="archivos">).*?(</script>)', lambda m: m[1] + json.dumps(obras) + m[2], html, flags=re.S)
+    assert n == 1
+    for ruta in ("css/estilo.css", "js/app.js"):
         html, n = re.subn(rf'"{re.escape(ruta)}(\?v=\w+)?"', f'"{con_huella(ruta)}"', html)
         assert n == 1, ruta
     return html

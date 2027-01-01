@@ -1,25 +1,23 @@
 // Cálculos sobre el historial y formato de la copia de respaldo. Sin DOM.
-import { FRAGMENTOS } from "./fragmentos.js";
+import { MANOS, esDe, piezaDe } from "./piezas.js";
 import { vaBien } from "./ritmo.js";
 
-export const MANOS = ["izquierda", "derecha", "juntas"];
 export const diaDe = (fecha) => new Date(fecha).toLocaleDateString("sv"); // AAAA-MM-DD, hora local
 
-/** Mejor tempo tocado suelto y bien; null si aún no hay. */
-export function tempoSuelto(chequeos, { desde, hasta, mano }) {
+/** Mejor tempo tocado suelto y bien en un fragmento; null si aún no hay. */
+export function tempoSuelto(chequeos, { mano, ...f }) {
   const tempos = chequeos
-    .filter((c) => c.modo === "metronomo" && c.sensacion === "suelto" && vaBien(c)
-      && c.desde === desde && c.hasta === hasta && c.mano === mano)
+    .filter((c) => c.modo === "metronomo" && c.sensacion === "suelto" && vaBien(c) && esDe(c, f) && c.mano === mano)
     .map((c) => c.tempo);
   return tempos.length ? Math.max(...tempos) : null;
 }
 
-/** Una fila por fragmento y una celda por mano: { tempo, ultima } o null. */
-export function tablaVals(chequeos) {
-  return FRAGMENTOS.map((f) => ({
+/** Una fila por fragmento y una celda por mano (o voz): { tempo, ultima } o null. */
+export function tablaPieza(chequeos, pieza, partes = MANOS) {
+  return pieza.fragmentos.map((f) => ({
     ...f,
-    manos: MANOS.map((mano) => {
-      const suyos = chequeos.filter((c) => c.actividad === "vals" && c.desde === f.desde && c.hasta === f.hasta && c.mano === mano);
+    partes: partes.map((mano) => {
+      const suyos = chequeos.filter((c) => esDe(c, f) && c.mano === mano);
       return suyos.length ? { tempo: tempoSuelto(chequeos, { ...f, mano }), ultima: suyos.at(-1).sensacion } : null;
     }),
   }));
@@ -40,10 +38,12 @@ export function resumirDias(chequeos, dias, cuantos = 14) {
 /** Compases que más veces quedaron por repasar en las últimas tomas. */
 export function porRepasar(chequeos, { tomas = 30, cuantos = 5 } = {}) {
   const cuenta = new Map();
-  for (const c of chequeos.filter((c) => c.actividad === "vals" && c.compases).slice(-tomas))
-    for (const compas of c.compases) cuenta.set(compas, (cuenta.get(compas) ?? 0) + 1);
-  return [...cuenta].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, cuantos)
-    .map(([compas, veces]) => ({ compas, veces }));
+  for (const c of chequeos.filter((c) => piezaDe(c) && c.compases).slice(-tomas))
+    for (const compas of c.compases) {
+      const clave = `${piezaDe(c)} ${compas}`, previa = cuenta.get(clave) ?? { pieza: piezaDe(c), compas, veces: 0 };
+      cuenta.set(clave, { ...previa, veces: previa.veces + 1 });
+    }
+  return [...cuenta.values()].filter((x) => x.veces > 1).sort((a, b) => b.veces - a.veces || a.compas - b.compas).slice(0, cuantos);
 }
 
 const FORMATO = "piano-suelto";

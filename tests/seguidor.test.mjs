@@ -67,7 +67,7 @@ test("mordente y trino largo ligado, con o sin adorno", () => {
 });
 
 test("de las dos casillas se toca la segunda", () => {
-  const compases = (l) => agrupar(l.map((c) => n(c, 0, 60))).map((p) => p.compas);
+  const compases = (l) => agrupar(l.map((c) => n(c, 0, 60)), [[36, 36]]).map((p) => p.compas);
   assert.deepEqual(compases([35, 36, 37]), [35, 37]);
   assert.deepEqual(compases([35, 36]), [35, 36]);
   assert.deepEqual(compases([36, 37]), [36, 37]);

@@ -154,7 +154,7 @@ export class PantallaTecnica {
     this.#animacion.pausar();
     this.#practica.ver({
       desde: 1, hasta: leer(nivel.izquierda).length, mano, modo, zoom, clave: `tecnica-${nivel.id}-${mano}`,
-      porCompas: nivel.porCompas, tempoInicial: nivel.tempo[0], medirSuelta: Boolean(camino.medirSuelta),
+      tempoInicial: nivel.tempo[0], medirSuelta: Boolean(camino.medirSuelta),
     });
   }
 

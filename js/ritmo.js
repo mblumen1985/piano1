@@ -11,28 +11,30 @@ const mediana = (v) => {
 };
 
 /**
- * Coloca los pasos en el tiempo. Devuelve { eventos: [{ paso, pulso }], pulsos }.
- * compases: los que se tocan, en orden; vueltas: cuántas veces seguidas.
+ * Coloca los pasos en el tiempo, medido en negras.
+ * compases: [{ compas, largo }] en orden, con su largo en negras; vueltas: cuántas veces seguidas.
+ * Devuelve { eventos: [{ paso, negra }], largo, inicios: [{ compas, negra, largo }] }.
  */
-export function programar(pasos, compases, pulsosPorCompas, vueltas = 1) {
-  const eventos = [];
-  const largo = compases.length * pulsosPorCompas;
+export function programar(pasos, compases, vueltas = 1) {
+  const eventos = [], inicios = [];
+  let negra = 0;
   for (let v = 0; v < vueltas; v++)
-    for (const paso of pasos) {
-      const lugar = compases.indexOf(paso.compas);
-      if (lugar >= 0) eventos.push({ paso, pulso: v * largo + lugar * pulsosPorCompas + paso.tiempo });
+    for (const c of compases) {
+      inicios.push({ ...c, negra });
+      for (const paso of pasos) if (paso.compas === c.compas) eventos.push({ paso, negra: negra + paso.tiempo });
+      negra += c.largo;
     }
-  return { eventos, pulsos: largo * vueltas };
+  return { eventos, inicios, largo: negra };
 }
 
 export class Toma {
-  /** inicio: instante (ms) del primer pulso; tempo: negras por minuto. */
-  constructor(eventos, { inicio, tempo, medirSuelta = false }) {
+  /** inicio: instante (ms) del primer pulso; tempo: pulsos por minuto; unidad: negras que dura un pulso. */
+  constructor(eventos, { inicio, tempo, unidad = 1, medirSuelta = false }) {
     this.medirSuelta = medirSuelta;
-    this.pulso = 60000 / tempo;
+    this.pulso = 60000 / tempo / unidad; // ms por negra
     this.ventana = Math.max(180, this.pulso * 0.45);
-    this.eventos = eventos.map(({ paso, pulso }) => ({
-      paso, instante: inicio + pulso * this.pulso, pendientes: new Set(paso.notas), golpes: [], cerrado: false,
+    this.eventos = eventos.map(({ paso, negra }) => ({
+      paso, instante: inicio + negra * this.pulso, pendientes: new Set(paso.notas), golpes: [], cerrado: false,
     }));
     this.deMas = [];
   }
