@@ -48,8 +48,8 @@ export class PantallaProgreso {
     const segundos = dias.find((d) => d.dia === hoy)?.segundos ?? 0;
     const sueltos = suyos.filter((c) => c.sensacion === "suelto").length;
     $("resumen-hoy").textContent = suyos.length
-      ? `Suelto en ${sueltos} de ${suyos.length} ${suyos.length === 1 ? "chequeo" : "chequeos"}.${segundos ? ` Tiempo tocando: ${minutos(segundos)}.` : ""}`
-      : segundos ? `Tiempo tocando: ${minutos(segundos)}. Aún no hay chequeos de tensión.` : "Todavía no has practicado hoy.";
+      ? `Suelto en ${sueltos} de ${suyos.length} ${suyos.length === 1 ? "chequeo" : "chequeos"}.${segundos ? ` Tiempo practicando: ${minutos(segundos)}.` : ""}`
+      : segundos ? `Tiempo practicando: ${minutos(segundos)}. Aún no hay chequeos de tensión.` : "Todavía no has practicado hoy.";
   }
 
   #dias(chequeos, dias) {

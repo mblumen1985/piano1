@@ -1,7 +1,6 @@
 // Pantalla del Vals: elige fragmento, mano y tamaño.
 import { Practica } from "./practica.js";
 import { siguienteTempo, vaBien } from "./ritmo.js";
-import { guardarChequeo } from "./registro.js";
 import { FRAGMENTOS, ULTIMO_COMPAS, normalizar, indiceDe } from "./fragmentos.js";
 
 const $ = (id) => document.getElementById(id);
@@ -25,9 +24,11 @@ function leerVista() {
 export class PantallaVals {
   #vista = leerVista();
   #practica;
+  #dia;
   #cargando = null;
 
-  constructor(piano) {
+  constructor(piano, dia) {
+    this.#dia = dia;
     this.#practica = new Practica($("practica-vals"), piano, {
       pieza: "Fragmento",
       animo: (resumen) => (resumen.modo !== "metronomo" ? "Así se graba el movimiento bueno. Sigue con esa sensación."
@@ -35,12 +36,12 @@ export class PantallaVals {
         : "La mano va bien. Repite a este tempo hasta que las notas y el pulso salgan solos."),
       guardar: (sensacion, { compas, ...datos }) => {
         const { desde, hasta, mano } = this.#vista;
-        guardarChequeo({ actividad: "vals", sensacion, desde: compas ?? desde, hasta: compas ?? hasta, mano, ...datos });
+        dia.registrar({ actividad: "vals", sensacion, desde: compas ?? desde, hasta: compas ?? hasta, mano, ...datos });
       },
-      acciones: (sensacion, resumen, opciones) =>
+      acciones: (sensacion, resumen, opciones) => dia.conPlan(
         resumen.modo === "metronomo" ? this.#proponerTempo(sensacion, resumen, opciones)
         : resumen.compas ? this.#proponerEnCompas(sensacion, resumen.compas)
-        : this.#proponer(sensacion),
+        : this.#proponer(sensacion), sensacion),
     });
 
     for (const [i, f] of FRAGMENTOS.entries())
@@ -69,8 +70,8 @@ export class PantallaVals {
   /** Al salir de la pantalla no debe seguir sonando el metrónomo. */
   cerrar() { this.#practica.detener(); }
 
-  /** Abre un fragmento concreto, por ejemplo desde la pantalla de progreso. */
-  elegir({ desde, hasta, mano }) { this.#cambiar({ desde, hasta, mano }); }
+  /** Abre un fragmento concreto, por ejemplo desde Hoy o Progreso. */
+  elegir({ desde, hasta, mano, modo }) { this.#cambiar({ desde, hasta, mano, modo }); }
 
   /** Carga la partitura la primera vez que se abre la pantalla. */
   abrir() {
@@ -180,6 +181,7 @@ export class PantallaVals {
 
   #dibujar() {
     const { desde, hasta, mano, zoom } = this.#vista;
+    this.#dia.situar("vals", { desde, hasta });
     const indice = indiceDe(this.#vista);
     $("fragmento").value = indice >= 0 ? indice : "otro";
     $("compases").hidden = indice >= 0;

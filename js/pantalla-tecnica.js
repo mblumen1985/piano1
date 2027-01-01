@@ -1,8 +1,7 @@
 // Pantalla de técnica: reto del día, tres caminos por niveles y práctica de cada nivel.
-import { CAMINOS } from "./tecnica.js";
+import { CAMINOS, camino } from "./tecnica.js";
 import { crearMusicXml, leer } from "./musicxml.js";
 import { estadoNivel, estadoMano, nivelQueToca, retoDelDia } from "./caminos.js";
-import { leerChequeos, guardarChequeo } from "./registro.js";
 import { siguienteTempo, vaBien } from "./ritmo.js";
 import { Practica } from "./practica.js";
 import { Animacion } from "./figuras.js";
@@ -10,8 +9,6 @@ import { Animacion } from "./figuras.js";
 const $ = (id) => document.getElementById(id);
 const ZOOM = { min: 0.8, max: 2, paso: 0.15 };
 const CLAVE_ZOOM = "tecnica-zoom";
-const DOSIS = 5 * 60000; // técnica recomendada por día
-const DESCANSO = 30 * 60000; // tras tanto tiempo sin tocar, la dosis empieza de nuevo
 const ESTADOS = { nuevo: "", empezado: "En curso", casi: "Falta otro día", listo: "Listo ✓" };
 
 const crear = (etiqueta, propiedades = {}, ...hijos) => {
@@ -21,21 +18,21 @@ const crear = (etiqueta, propiedades = {}, ...hijos) => {
 };
 
 export class PantallaTecnica {
-  #chequeos = [];
+  #dia;
   #reto = null;
   #abierto = null; // { camino, nivel }
   #vista = { mano: "izquierda", modo: "espera", zoom: 1.4 };
   #practica;
   #animacion = new Animacion($("nivel-figura"), $("nivel-leyenda"));
-  #dosis = { desde: 0, ultima: 0 };
 
-  constructor(piano) {
+  constructor(piano, dia) {
+    this.#dia = dia;
     try { this.#vista.zoom = Number(localStorage.getItem(CLAVE_ZOOM)) || 1.4; } catch { /* sin acceso */ }
     this.#practica = new Practica($("practica-tecnica"), piano, {
       pieza: "Ejercicio",
       animo: (resumen) => this.#animo(resumen),
       guardar: (sensacion, resumen, opciones) => this.#guardar(sensacion, resumen, opciones),
-      acciones: (sensacion, resumen, opciones) => this.#acciones(sensacion, resumen, opciones),
+      acciones: (sensacion, resumen, opciones) => dia.conPlan(this.#acciones(sensacion, resumen, opciones), sensacion),
     });
     $("reto-empezar").addEventListener("click", () => this.#abrirNivel(this.#reto));
     $("nivel-volver").addEventListener("click", () => this.#inicio());
@@ -47,26 +44,40 @@ export class PantallaTecnica {
     for (const o of document.getElementsByName("modo-tecnica")) o.addEventListener("change", () => this.#cambiar({ modo: o.value }));
   }
 
-  async abrir() {
-    if (this.#abierto) return;
-    await this.#inicio();
+  abrir() {
+    if (!this.#abierto) this.#inicio();
+  }
+
+  /** Abre un nivel concreto, por ejemplo desde Hoy. */
+  elegir({ camino: c, nivel }) {
+    const destino = camino(c);
+    this.#abrirNivel({ camino: destino, nivel: destino.niveles.find((n) => n.id === nivel) });
   }
 
   cerrar() { this.#practica.detener(); }
 
-  async #inicio() {
+  get #chequeos() { return this.#dia.chequeos; }
+
+  #inicio() {
     this.cerrar();
     this.#practica.cerrarChequeo();
     this.#abierto = null;
     $("tecnica-nivel").hidden = true;
     $("tecnica-inicio").hidden = false;
-    try { this.#chequeos = await leerChequeos(); } catch (e) { console.warn(e); }
-    this.#reto = retoDelDia(this.#chequeos);
+    this.#dia.situar("tecnica", null);
+    this.#reto = this.#retoDeHoy();
     const { camino, nivel } = this.#reto;
     $("reto-camino").textContent = `Reto de hoy · ${camino.nombre} · nivel ${camino.niveles.indexOf(nivel) + 1} de ${camino.niveles.length}`;
     $("reto-titulo").textContent = nivel.titulo;
     $("reto-idea").textContent = nivel.idea;
     $("caminos").replaceChildren(...CAMINOS.map((c) => this.#tarjeta(c)));
+  }
+
+  /** El mismo del plan del día, que puede haberse cambiado a mano. */
+  #retoDeHoy() {
+    const b = this.#dia.plan?.bloques.find((x) => x.id === "tecnica");
+    if (!b) return retoDelDia(this.#chequeos);
+    return { camino: camino(b.camino), nivel: camino(b.camino).niveles.find((n) => n.id === b.nivel) };
   }
 
   #tarjeta(camino) {
@@ -85,6 +96,7 @@ export class PantallaTecnica {
     this.cerrar();
     this.#practica.cerrarChequeo();
     this.#abierto = { camino, nivel };
+    this.#dia.situar("tecnica", { camino: camino.id, nivel: nivel.id });
     // La izquierda primero; si ya está lista, la derecha.
     this.#vista.mano = mano ?? (estadoMano(this.#chequeos, nivel, "izquierda") === "listo"
       && estadoMano(this.#chequeos, nivel, "derecha") !== "listo" ? "derecha" : "izquierda");
@@ -147,19 +159,12 @@ export class PantallaTecnica {
   }
 
   #guardar(sensacion, { compas, ...datos }, opciones) {
-    const ahora = Date.now();
-    if (ahora - this.#dosis.ultima > DESCANSO) this.#dosis.desde = ahora - 30000;
-    this.#dosis.ultima = ahora;
     const { camino, nivel } = this.#abierto;
-    const registro = {
-      fecha: new Date(ahora).toISOString(), actividad: "tecnica", camino: camino.id, nivel: nivel.id, mano: this.#vista.mano, sensacion,
+    this.#dia.registrar({
+      actividad: "tecnica", camino: camino.id, nivel: nivel.id, mano: this.#vista.mano, sensacion,
       ...datos, ...((compas || opciones?.repetir || opciones?.desde) && { parcial: true }),
-    };
-    this.#chequeos.push(registro); // para decidir enseguida qué sigue
-    guardarChequeo(registro);
+    });
   }
-
-  get #dosisCumplida() { return this.#dosis.ultima - this.#dosis.desde >= DOSIS; }
 
   #animo(resumen) {
     if (resumen.modo !== "metronomo") return "Así. Ahora con pulso, sin perder esa sensación.";
@@ -173,7 +178,6 @@ export class PantallaTecnica {
     const { espera, pulso } = this.#practica;
     const conMetronomo = resumen.modo === "metronomo";
     const accion = (texto, hacer) => ({ texto, hacer });
-    const alVals = accion("Ir al Vals", () => { this.#inicio(); location.hash = "vals"; });
     const calentar = accion("Volver a mano suelta", () => { location.hash = "suelta"; });
     const caminos = accion("Ver los caminos", () => this.#inicio());
     const tocarA = (texto, tempo) => accion(`${texto} a ${tempo}`, () => { pulso.tempo = tempo; pulso.empezar(opciones); });
@@ -184,25 +188,24 @@ export class PantallaTecnica {
     if (sensacion === "dolor") return [accion("Terminar por hoy", () => this.#inicio())];
     if (sensacion === "tenso") return [...bajarNivel, calentar, ...(conMetronomo ? [sinMetronomo] : [])];
 
-    const cumplida = this.#dosisCumplida ? [alVals] : [];
     if (sensacion === "algo") {
       const masLento = conMetronomo ? tocarA("Bajar", siguienteTempo(resumen.tempo, "algo", false))
         : accion("Repetir más lento", () => (resumen.compas ? espera.repetir(resumen.compas) : espera.reiniciar()));
-      return [...cumplida, masLento, ...(conMetronomo ? [sinMetronomo] : []), ...bajarNivel];
+      return [masLento, ...(conMetronomo ? [sinMetronomo] : []), ...bajarNivel];
     }
     if (resumen.compas) return [accion("Volver al ejercicio", () => espera.volverAlFragmento()), accion("Repetirlo más", () => espera.repetir(resumen.compas))];
-    if (!conMetronomo) return [...cumplida, accion("Con metrónomo", () => this.#cambiar({ modo: "metronomo" })), accion("Repetir", () => espera.reiniciar())];
+    if (!conMetronomo) return [accion("Con metrónomo", () => this.#cambiar({ modo: "metronomo" })), accion("Repetir", () => espera.reiniciar())];
     if (opciones?.repetir || opciones?.desde) return [accion("Todo el ejercicio", () => pulso.empezar()), tocarA("Repetir", resumen.tempo)];
-    if (!vaBien(resumen)) return [...cumplida, tocarA("Repetir", resumen.tempo), sinMetronomo];
+    if (!vaBien(resumen)) return [tocarA("Repetir", resumen.tempo), sinMetronomo];
     if (resumen.tempo < meta)
-      return [...cumplida, tocarA("Subir", Math.min(meta, siguienteTempo(resumen.tempo, "suelto", true))), tocarA("Repetir", resumen.tempo)];
+      return [tocarA("Subir", Math.min(meta, siguienteTempo(resumen.tempo, "suelto", true))), tocarA("Repetir", resumen.tempo)];
 
     // Meta alcanzada con esta mano.
     const otra = mano === "izquierda" ? "derecha" : "izquierda";
     if (!["listo", "casi"].includes(estadoMano(this.#chequeos, nivel, otra)))
-      return [...cumplida, accion(`Ahora la ${otra}`, () => this.#abrirNivel({ camino, nivel }, otra)), caminos];
+      return [accion(`Ahora la ${otra}`, () => this.#abrirNivel({ camino, nivel }, otra)), caminos];
     const siguiente = camino.niveles[camino.niveles.indexOf(nivel) + 1];
     const seguir = siguiente ? [accion("Siguiente nivel", () => this.#abrirNivel({ camino, nivel: siguiente }))] : [];
-    return estadoNivel(this.#chequeos, nivel) === "listo" ? [...cumplida, ...seguir, caminos, ...(cumplida.length ? [] : [alVals])] : [alVals, caminos, ...seguir];
+    return estadoNivel(this.#chequeos, nivel) === "listo" ? [...seguir, caminos] : [caminos, ...seguir];
   }
 }

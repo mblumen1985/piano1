@@ -46,26 +46,15 @@ export async function importar({ chequeos, dias }) {
   await operar("dias", "readwrite", (a) => { for (const d of dias) a.put(d); });
 }
 
-const PAUSA = 60000; // ms sin tocar que ya no cuentan como práctica
-
-/** Suma el tiempo tocando de cada día y lo guarda de vez en cuando. */
-export function contarTiempo(piano) {
-  let ultimo = null, segundos = 0;
-  const guardar = () => {
-    if (segundos < 1) return;
-    const dia = diaDe(Date.now()), suma = segundos;
-    segundos = 0;
-    operar("dias", "readwrite", (a) => {
+/** Suma segundos de práctica al día de hoy. */
+export async function sumarTiempo(segundos) {
+  const dia = diaDe(Date.now());
+  try {
+    await operar("dias", "readwrite", (a) => {
       const lectura = a.get(dia);
-      lectura.onsuccess = () => a.put({ dia, segundos: Math.round((lectura.result?.segundos ?? 0) + suma) });
-    }).catch((e) => console.warn("No se pudo guardar el tiempo", e));
-  };
-  piano.addEventListener("pulsar", () => {
-    const ahora = Date.now();
-    if (ultimo && ahora - ultimo < PAUSA) segundos += (ahora - ultimo) / 1000;
-    ultimo = ahora;
-    if (segundos >= 15) guardar();
-  });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) guardar(); });
-  addEventListener("hashchange", guardar);
+      lectura.onsuccess = () => a.put({ dia, segundos: (lectura.result?.segundos ?? 0) + segundos });
+    });
+  } catch (e) {
+    console.warn("No se pudo guardar el tiempo", e);
+  }
 }

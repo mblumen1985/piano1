@@ -284,7 +284,7 @@ def guia():
 
 def suelta():
     """Calentamiento completo: medidas, temporizador, chequeo y recuerdo del día."""
-    pag = abrir(CON_PERMISO, pantalla="")
+    pag = abrir(CON_PERMISO, pantalla="suelta")
     pag.evaluate("simulado.enchufar()")
     cuenta, medida, sig = pag.locator("#ejercicio-cuenta"), pag.locator("#ejercicio-medida"), pag.locator("#ejercicio-siguiente")
     expect(cuenta).to_have_text("1 de 9 · Los dos brazos")
@@ -325,16 +325,14 @@ def suelta():
     expect(pag.locator(".cuenta")).to_have_text("Suelta: 40 s")
     pag.clock.run_for(40500)
     expect(pag.locator(".cuenta")).to_have_text("Cuando quieras, sigue.")
-    expect(pag.get_by_role("button", name="Ir al Vals")).to_have_count(0)
+    expect(pag.get_by_role("button", name="Sigue:")).to_have_count(0)
     pag.get_by_role("button", name="Repetir los ejercicios").click()
     expect(cuenta).to_have_text("1 de 9 · Los dos brazos")
     for i in range(9): sig.click()
     pag.get_by_role("button", name="Suelto", exact=True).click()
-    pag.get_by_role("button", name="Ir al Vals").click()
-    expect(pag.locator("#vals")).to_be_visible()
+    pag.locator("#chequeo-suelta").get_by_role("button", name="Sigue: Técnica: Sextas que se sueltan").click()
+    expect(pag.locator("#nivel-titulo")).to_have_text("Sextas que se sueltan")
     pag.wait_for_function(LEER + ".then(c => c.length === 2 && c[0].sensacion === 'tenso' && c[1].actividad === 'calentamiento')")
-    pag.goto(URL)  # hoy ya calentó: abre el Vals
-    expect(pag.locator("#vals")).to_be_visible()
     pag.click("nav a[href='#suelta']")
     pag.set_viewport_size({"width": 400, "height": 800})
     assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -718,7 +716,86 @@ def niveles(mitad):
         pag.click("#nivel-volver")
 
 
+def hoy():
+    """Plan del día: guía, tiempo, día corto, cambios, extras, dolor y memoria."""
+    reloj = "window.setInterval = (f => (g, ms, ...a) => f(g, ms === 1000 ? 5 : ms, ...a))(window.setInterval);"  # 200 veces más rápido
+    pag = abrir(reloj + CON_PERMISO, pantalla="")
+    pag.evaluate("simulado.enchufar()")
+    titulo, bloques = pag.locator("#hoy-titulo"), pag.locator("#hoy-bloques li")
+    franja, seguir = pag.locator("#franja-texto"), pag.locator("#franja-boton")
+    expect(titulo).to_have_text("Esto toca hoy")
+    expect(bloques).to_have_count(3)  # el primer día no hay nada que repasar
+    expect(pag.locator("#hoy-resumen")).to_have_text("Llevas 0 min. El plan de hoy es de 30.")
+    expect(pag.locator("#franja")).to_be_hidden()
+    foto(pag, "hoy")
+    pag.click("#dia-corto")
+    expect(pag.locator("#hoy-resumen")).to_contain_text("de 15.")
+    pag.click("#dia-corto")
+    bloques.nth(2).get_by_role("button", name="Cambiar").click()
+    expect(bloques.nth(2)).to_contain_text("13–20")
+    expect(bloques.nth(1)).to_contain_text("Soltar, nivel 1")
+    bloques.nth(1).get_by_role("button", name="Cambiar").click()
+    expect(bloques.nth(1)).to_contain_text("Correr, nivel 1")
+
+    # Mano suelta: queda hecha con el chequeo y lleva a la técnica.
+    bloques.nth(0).get_by_role("button", name="Empezar").click()
+    expect(franja).to_contain_text("Bloque 1 de 3")
+    for _ in range(9): pag.click("#ejercicio-siguiente")
+    pag.locator("#chequeo-suelta").get_by_role("button", name="Suelto", exact=True).click()
+    expect(franja).to_have_text("✓ Bloque 1 de 3, hecho")
+    pag.locator("#chequeo-suelta").get_by_role("button", name="Sigue:").click()
+    expect(pag.locator("#nivel-titulo")).to_have_text("Cinco dedos parejos")
+    expect(franja).to_contain_text("Bloque 2 de 3")
+    pag.click("nav a[href='#hoy']")
+    expect(titulo).to_have_text("Te faltan 2 bloques")
+    foto(pag, "hoy-medias")
+    bloques.nth(1).get_by_role("button", name="Ya lo hice").click()
+    expect(titulo).to_have_text("Te falta 1 bloque")
+
+    # Vals: el tiempo cumple el bloque cuando ya hubo un chequeo.
+    bloques.nth(2).get_by_role("button", name="Empezar").click()
+    pag.wait_for_selector("#vals svg")
+    expect(pag.locator("#fragmento option:checked")).to_contain_text("13–20")
+    tocar(pag, pasos(13, 20, [1]))
+    responder(pag, "Suelto")
+    pag.wait_for_function("document.querySelector('#franja-texto').textContent === '✓ Bloque 3 de 3, hecho'")
+    expect(seguir).to_have_text("Ver mi día")
+    pag.select_option("#fragmento", "0")
+    expect(franja).to_contain_text("Práctica libre")
+    seguir.click()
+    expect(titulo).to_have_text("Ya cumpliste por hoy")
+    foto(pag, "hoy-cumplido")
+
+    # Por gusto: se añade otro nivel y cuenta aparte.
+    expect(pag.locator("#extras-opciones")).to_contain_text("El paso del pulgar")
+    pag.locator("#extras-opciones").get_by_role("button", name="Técnica: El paso del pulgar").click()
+    expect(pag.locator("#nivel-titulo")).to_have_text("El paso del pulgar")
+    expect(franja).to_contain_text("Por gusto")
+    seguir.click()
+    expect(titulo).to_have_text("Ya cumpliste por hoy")
+    expect(bloques).to_have_count(4)
+    pag.reload()
+    expect(bloques).to_have_count(4)
+    bloques.nth(3).get_by_role("button", name="Quitar").click()
+    expect(bloques).to_have_count(3)
+    pag.click("nav a[href='#progreso']")
+    expect(pag.locator("#resumen-hoy")).to_contain_text("Tiempo practicando")
+    pag.click("nav a[href='#hoy']")
+    pag.set_viewport_size({"width": 400, "height": 800})
+    assert pag.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    pag.set_viewport_size({"width": 1205, "height": 753})
+
+    # Con dolor el día se cierra.
+    pag.click("nav a[href='#suelta']")
+    for _ in range(9): pag.click("#ejercicio-siguiente")
+    pag.locator("#chequeo-suelta").get_by_role("button", name="Me duele").click()
+    pag.locator("#chequeo-suelta").get_by_role("button", name="Terminar por hoy").click()
+    expect(titulo).to_have_text("Hoy toca descansar")
+    expect(pag.locator("#hoy-extras")).to_be_hidden()
+
+
 SECCIONES = {
+    "hoy": hoy,
     "tecnica": tecnica, "niveles-a": lambda: niveles(0), "niveles-b": lambda: niveles(1),
     "metronomo": metronomo, "progreso": progreso,
     "compas": compas,

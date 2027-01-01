@@ -3,15 +3,10 @@ import { PASOS, PASOS_BREVES } from "./ejercicios.js";
 import { gestos, evaluarCaidas, evaluarParejo } from "./medidas.js";
 import { Animacion, formasDeMano } from "./figuras.js";
 import { Chequeo } from "./chequeo.js";
-import { guardarChequeo } from "./registro.js";
 
 const $ = (id) => document.getElementById(id);
 const CLAVE = "calentamiento";
 const hoy = () => new Date().toLocaleDateString("sv"); // AAAA-MM-DD, hora local
-
-export const calentamientoHecho = () => {
-  try { return localStorage.getItem(CLAVE) === hoy(); } catch { return false; }
-};
 
 /** Ya hizo el calentamiento completo algún día anterior. */
 const conocidos = () => {
@@ -20,6 +15,7 @@ const conocidos = () => {
 
 export class PantallaSuelta {
   #pasos = conocidos() ? PASOS_BREVES : PASOS;
+  #dia;
   #indice = 0;
   #notas = [];
   #medido = false;
@@ -28,7 +24,8 @@ export class PantallaSuelta {
   #animacion = new Animacion($("figura"), $("figura-leyenda"));
   #chequeo = new Chequeo($("chequeo-suelta"));
 
-  constructor(piano) {
+  constructor(piano, dia) {
+    this.#dia = dia;
     $("formas").append(formasDeMano());
     piano.addEventListener("conexion", ({ detail }) => {
       this.#conectado = detail.estado === "conectado";
@@ -125,17 +122,17 @@ export class PantallaSuelta {
     this.#chequeo.preguntar({
       bien: "Conserva esa sensación. Si la pierdes más tarde, vuelve aquí.",
       alResponder: (sensacion) => {
-        guardarChequeo({ actividad: "calentamiento", sensacion });
+        this.#dia.registrar({ actividad: "calentamiento", sensacion });
         if (sensacion === "suelto" || sensacion === "algo")
           try { localStorage.setItem(CLAVE, hoy()); } catch { /* sin espacio */ }
       },
       acciones: (sensacion) => {
-        const ir = (texto, pantalla) => ({ texto, hacer: () => { this.#ir(0); location.hash = pantalla; } });
-        const tecnica = ir("Reto de técnica", "tecnica"), vals = ir("Ir al Vals", "vals");
+        const [plan] = this.#dia.conPlan([], "suelto");
+        const seguir = { ...plan, hacer: () => { this.#ir(0); plan.hacer(); } };
         const repetir = { texto: "Repetir los ejercicios", hacer: () => this.#ir(0) };
-        if (sensacion === "suelto") return [tecnica, vals, repetir];
-        if (sensacion === "algo") return [repetir, tecnica];
-        return sensacion === "tenso" ? [repetir] : [{ texto: "Terminar por hoy", hacer: () => this.#ir(0) }];
+        if (sensacion === "suelto") return [seguir, repetir];
+        if (sensacion === "algo") return [repetir, seguir];
+        return sensacion === "tenso" ? [repetir] : [{ texto: "Terminar por hoy", hacer: () => { this.#ir(0); this.#dia.verHoy(); } }];
       },
     });
   }

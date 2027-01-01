@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piano suelto</title>
   <link rel="icon" href="icono.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/estilo.css?v=3a5b133724">
+  <link rel="stylesheet" href="css/estilo.css?v=6442116b0a">
   <script defer src="vendor/opensheetmusicdisplay-3.0.0.min.js"></script>
   <script type="importmap">
 {
   "imports": {
-    "./js/app.js": "./js/app.js?v=69e75b0784",
+    "./js/app.js": "./js/app.js?v=3d86e19157",
     "./js/caminos.js": "./js/caminos.js?v=70c5fadf62",
     "./js/chequeo.js": "./js/chequeo.js?v=13938b0e65",
     "./js/conexion.js": "./js/conexion.js?v=cd19e37112",
+    "./js/dia.js": "./js/dia.js?v=090225ff0e",
     "./js/ejercicios.js": "./js/ejercicios.js?v=e800e2d90f",
     "./js/espera.js": "./js/espera.js?v=c48d89e094",
     "./js/figuras.js": "./js/figuras.js?v=e9f7db9015",
@@ -24,29 +25,32 @@
     "./js/midi.js": "./js/midi.js?v=9fca03ca41",
     "./js/musicxml.js": "./js/musicxml.js?v=ac9a3a224a",
     "./js/notas.js": "./js/notas.js?v=3f54f75671",
-    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=51ecb14f83",
-    "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=fb09c9e4be",
+    "./js/pantalla-hoy.js": "./js/pantalla-hoy.js?v=4de3d71fab",
+    "./js/pantalla-progreso.js": "./js/pantalla-progreso.js?v=fd34e20272",
+    "./js/pantalla-tecnica.js": "./js/pantalla-tecnica.js?v=dd2b24a25c",
     "./js/partitura.js": "./js/partitura.js?v=d586a0ef01",
+    "./js/plan.js": "./js/plan.js?v=cf13077258",
     "./js/practica.js": "./js/practica.js?v=598eccb677",
     "./js/progreso.js": "./js/progreso.js?v=2b50715949",
     "./js/prueba.js": "./js/prueba.js?v=0e61d8ee98",
     "./js/pulso.js": "./js/pulso.js?v=014ea6463c",
-    "./js/registro.js": "./js/registro.js?v=8a3fdc15c2",
+    "./js/registro.js": "./js/registro.js?v=0424f7a2fd",
     "./js/ritmo.js": "./js/ritmo.js?v=1ce7f383b0",
     "./js/seguidor.js": "./js/seguidor.js?v=726cdbd980",
-    "./js/suelta.js": "./js/suelta.js?v=1d20359088",
+    "./js/suelta.js": "./js/suelta.js?v=f9bb96dba6",
     "./js/teclado.js": "./js/teclado.js?v=1db1e7c2e1",
     "./js/tecnica.js": "./js/tecnica.js?v=e37562d73c",
-    "./js/vals.js": "./js/vals.js?v=1d55072c44"
+    "./js/vals.js": "./js/vals.js?v=aab1cbb7b7"
   }
 }
 </script>
-  <script type="module" src="js/app.js?v=69e75b0784"></script>
+  <script type="module" src="js/app.js?v=3d86e19157"></script>
 </head>
 <body>
   <header>
     <h1>Piano suelto</h1>
     <nav>
+      <a href="#hoy">Hoy</a>
       <a href="#suelta">Mano suelta</a>
       <a href="#tecnica">Técnica</a>
       <a href="#vals">Vals del Minuto</a>
@@ -55,6 +59,25 @@
     </nav>
     <a id="chip" href="#conexion" data-estado="inicio">Sin piano</a>
   </header>
+
+  <div id="franja" hidden><span id="franja-texto"></span><button id="franja-boton" class="enlace" type="button"></button></div>
+
+  <main id="hoy" hidden>
+    <section class="dia">
+      <p id="hoy-fecha"></p>
+      <h2 id="hoy-titulo"></h2>
+      <p id="hoy-resumen"></p>
+      <progress id="hoy-avance" max="4" value="0" aria-label="Bloques hechos"></progress>
+      <ol id="hoy-bloques"></ol>
+      <button id="dia-corto" class="enlace" type="button"></button>
+    </section>
+    <section id="hoy-extras">
+      <h2>¿Ganas de más?</h2>
+      <p id="extras-nota" class="explica"></p>
+      <div id="extras-opciones"></div>
+    </section>
+    <p id="hoy-manana"></p>
+  </main>
 
   <main id="suelta" hidden>
     <section id="ejercicio" class="ficha">
