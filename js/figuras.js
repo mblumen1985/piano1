@@ -1,15 +1,9 @@
 // Dibujos animados de los ejercicios. Cada figura es una función del tiempo (0 a 1), sin imágenes externas.
 
-const SVG = "http://www.w3.org/2000/svg";
-const C = { cuerpo: "#9fb4b0", brazo: "#1f6b64", mano: "#2f8a80", piano: "#22302f", tecla: "#ffffff", borde: "#6d8582", activa: "#7fd0c5", texto: "#17302e", mal: "#9a6200" };
+import { el, poner, manoDesdeArriba, manoDesdeDetras, manoDePerfil, personaSentada, tramo, union } from "./manos.js";
 
-const el = (nombre, atributos = {}, ...hijos) => {
-  const e = document.createElementNS(SVG, nombre);
-  poner(e, atributos);
-  e.append(...hijos);
-  return e;
-};
-const poner = (e, atributos) => { for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v); };
+const C = { brazo: "#1f6b64", piano: "#22302f", tecla: "#ffffff", borde: "#6d8582", activa: "#7fd0c5", texto: "#17302e", mal: "#9a6200" };
+
 const trazo = (puntos, grosor, color) =>
   el("polyline", { points: puntos.join(" "), fill: "none", stroke: color, "stroke-width": grosor, "stroke-linecap": "round", "stroke-linejoin": "round" });
 const rect = (x, y, width, height, fill, extra = {}) => el("rect", { x, y, width, height, fill, ...extra });
@@ -33,43 +27,32 @@ export function interpolar(t, claves) {
 }
 const frase = (t, frases) => frases.findLast(([desde]) => t >= desde)[1];
 
-/** Mano de perfil: muñeca en (0,0), dedos hacia +x. */
-function manoDePerfil(forma = "natural", color = C.mano) {
-  const dedos = {
-    natural: [[0, 0], [20, -3], [34, 3], [39, 15]],
-    garra: [[0, 0], [17, -11], [32, -8], [33, 6], [24, 12]],
-    tiesa: [[0, 0], [20, -1], [36, -2], [52, -3]],
-  }[forma];
-  const pulgar = { natural: [[4, 3], [14, 9], [23, 13]], garra: [[4, 2], [14, 5], [22, 3]], tiesa: [[4, 3], [14, 9], [22, 14]] }[forma];
-  return el("g", {}, trazo(pulgar, 6, color), trazo(dedos, 7, color), trazo(dedos.slice(0, 2), 10, color));
-}
-
 function brazosColgando() {
-  const raiz = el("g"), persona = el("g");
+  const raiz = el("g"), { piernas, torso } = personaSentada();
+  const superior = tramo(9, 7.5), manga = tramo(11.5, 11, { ropa: true, grosor: 1.6 }), antebrazo = tramo(7.2, 4.6, { grosor: 1.6, bulto: 0.8 });
+  const pielCodo = union(6, 6.2, 5.6), pielMuneca = union(3.6, 3.4, 3.4), mano = manoDePerfil("natural", { escala: 1.12 }), flecha = texto(84, 122, "↕", { "font-size": 30, fill: C.mal });
   raiz.append(
-    rect(66, 236, 92, 11, C.piano, { rx: 4 }), rect(76, 247, 7, 60, C.piano), rect(141, 247, 7, 60, C.piano),
+    rect(66, 238, 92, 11, C.piano, { rx: 4 }), rect(76, 249, 7, 58, C.piano), rect(141, 249, 7, 58, C.piano),
     rect(218, 195, 118, 9, C.tecla, { stroke: C.borde }), rect(218, 204, 118, 12, C.piano), rect(330, 120, 54, 187, C.piano, { rx: 4 }),
     trazo([[342, 116], [356, 66]], 7, C.borde), texto(362, 54, "tablet", { "font-size": 14 }),
+    piernas, torso, superior.grupo, mano, antebrazo.grupo, pielCodo.grupo, pielMuneca.grupo, manga.grupo, flecha,
   );
-  const tronco = trazo([[114, 222], [122, 130]], 34, C.cuerpo);
-  persona.append(trazo([[116, 224], [196, 232], [192, 300], [214, 303]], 20, C.cuerpo), tronco,
-    el("circle", { cx: 132, cy: 78, r: 23, fill: C.cuerpo }), trazo([[124, 122], [129, 95]], 13, C.cuerpo));
-  const superior = trazo([], 15, C.brazo), antebrazo = trazo([], 12, C.brazo), mano = manoDePerfil();
-  const flecha = texto(92, 118, "↕", { "font-size": 30, fill: C.mal });
-  raiz.append(persona, superior, antebrazo, mano, flecha);
   return {
     raiz, duracion: 12,
     cuadro(t) {
-      const hombro = [122, 128 - interpolar(t, [[0.04, 0], [0.12, 11], [0.17, 11], [0.2, 0]])];
+      const sube = interpolar(t, [[0.04, 0], [0.12, 9], [0.17, 9], [0.2, 0]]), hombro = [119, 134 - sube];
       const balanceo = t > 0.78 && t < 0.98 ? 7 * Math.sin((t - 0.78) * 95) * Math.exp(-(t - 0.78) * 16) : 0;
       const a = (interpolar(t, [[0.4, 0], [0.52, 17], [0.7, 17], [0.77, 0]]) + balanceo) * Math.PI / 180;
-      const b = (interpolar(t, [[0.4, 3], [0.54, 90], [0.7, 90], [0.77, 3]]) + balanceo) * Math.PI / 180;
-      const codo = [hombro[0] + 58 * Math.sin(a), hombro[1] + 58 * Math.cos(a)];
-      const muneca = [codo[0] + 62 * Math.sin(b), codo[1] + 62 * Math.cos(b)];
-      muneca[1] = Math.min(muneca[1], 252);
-      poner(superior, { points: `${hombro} ${codo}` });
-      poner(antebrazo, { points: `${codo} ${muneca}` });
-      poner(mano, { transform: `translate(${muneca}) rotate(${90 - b * 180 / Math.PI})` });
+      const b = (interpolar(t, [[0.4, 5], [0.54, 92], [0.7, 92], [0.77, 5]]) + balanceo) * Math.PI / 180;
+      const codo = [hombro[0] + 54 * Math.sin(a), hombro[1] + 54 * Math.cos(a)];
+      const muneca = [codo[0] + 54 * Math.sin(b), codo[1] + 54 * Math.cos(b)];
+      superior.entre(hombro, codo);
+      manga.entre(hombro, [hombro[0] + 26 * Math.sin(a), hombro[1] + 26 * Math.cos(a)]);
+      antebrazo.entre(codo, muneca);
+      const por = (p, angulo, d) => [p[0] + d * Math.sin(angulo), p[1] + d * Math.cos(angulo)];
+      pielCodo.por(por(codo, a, -9), codo, por(codo, b, 10));
+      pielMuneca.por(por(muneca, b, -8), muneca, por(muneca, b, 6));
+      poner(mano, { transform: `translate(${muneca}) rotate(${90 - b * 180 / Math.PI}) scale(1.12)` });
       poner(flecha, { opacity: t > 0.04 && t < 0.24 ? 1 : 0 });
       return frase(t, [[0, "Sube los hombros y suéltalos"], [0.24, "Los brazos cuelgan y pesan"], [0.42, "Lleva la mano a las teclas, igual de suelta"], [0.7, "Déjala caer otra vez"]]);
     },
@@ -79,9 +62,10 @@ function brazosColgando() {
 function caida() {
   const codo = [44, 150], largo = 165;
   const tecla = el("g", {}, rect(286, 226, 120, 16, C.tecla, { stroke: C.borde, rx: 2 }));
-  const antebrazo = trazo([], 30, C.brazo), mano = manoDePerfil(), nota = texto(372, 190, "♪", { "font-size": 44, fill: C.mano });
+  const antebrazo = tramo(23, 11.5, { bulto: 2 }), manga = tramo(33, 29, { ropa: true }), piel = union(11, 10.3, 9.5), mano = el("g", {}, manoDePerfil("natural", { escala: 2.9 }));
+  const nota = texto(384, 190, "♪", { "font-size": 44, fill: C.brazo });
   const abajo = texto(326, 90, "", { "font-size": 40, fill: C.mal });
-  const raiz = el("g", {}, rect(278, 243, 136, 34, C.piano, { rx: 3 }), tecla, antebrazo, mano, nota, abajo);
+  const raiz = el("g", {}, rect(278, 243, 136, 34, C.piano, { rx: 3 }), tecla, mano, antebrazo.grupo, piel.grupo, manga.grupo, nota, abajo);
   return {
     raiz, duracion: 6,
     cuadro(t) {
@@ -89,8 +73,11 @@ function caida() {
       const caidaMano = interpolar(t, [[0.12, 0], [0.36, 26], [0.48, 24], [0.55, -4], [0.6, -4], [0.7, 14], [0.85, 0]]);
       const a = g * Math.PI / 180;
       const muneca = [codo[0] + largo * Math.cos(a), codo[1] + largo * Math.sin(a)];
-      poner(antebrazo, { points: `${codo} ${muneca}` });
-      poner(mano, { transform: `translate(${muneca}) rotate(${caidaMano}) scale(2.7)` });
+      antebrazo.entre(codo, muneca);
+      const d = caidaMano * Math.PI / 180;
+      piel.por([muneca[0] - 24 * Math.cos(a), muneca[1] - 24 * Math.sin(a)], muneca, [muneca[0] + 17 * Math.cos(d), muneca[1] + 17 * Math.sin(d)]);
+      manga.entre([26, -30], [codo[0] - 2, codo[1] - 6]);
+      poner(mano, { transform: `translate(${muneca}) rotate(${caidaMano})` });
       const hundida = interpolar(t, [[0.52, 0], [0.55, 9], [0.61, 9], [0.66, 0]]);
       poner(tecla, { transform: `translate(0 ${hundida})` });
       poner(tecla.firstChild, { fill: hundida > 4 ? C.activa : C.tecla });
@@ -112,25 +99,17 @@ function tecladoDesdeArriba() {
     blancas.forEach((b, j) => poner(b, { fill: j - 1 === i ? C.activa : C.tecla })) };
 }
 
-/** Mano derecha vista desde arriba; la izquierda es su espejo. */
-function manoDesdeArriba(izquierda) {
-  const dedos = [
-    [[168, 246], [140, 208], [122, 158]], [[178, 206], [170, 160], [166, 120]], [[207, 200], [209, 150], [210, 108]],
-    [[236, 204], [248, 160], [254, 120]], [[260, 218], [284, 178], [298, 146]],
-  ].map((p, i) => trazo(p, i ? 21 : 24, C.mano));
-  const palma = el("path", { d: "M166 208 Q210 186 266 210 Q274 250 246 282 L246 330 L184 330 L184 282 Q160 260 166 208Z", fill: C.brazo });
-  return { grupo: el("g", izquierda ? { transform: "translate(420 0) scale(-1 1)" } : {}, ...dedos, palma), dedos };
-}
-
 function pulgar(izquierda) {
   const teclas = tecladoDesdeArriba(), mano = manoDesdeArriba(izquierda);
   teclas.activar(2);
-  const arco = el("path", { d: "M88 176 Q96 146 122 134", fill: "none", stroke: C.mal, "stroke-width": 4, "stroke-dasharray": "2 8", "stroke-linecap": "round" });
+  const puntas = [[166, 117], [210, 105], [254, 113], [298, 141]];
+  const arco = el("path", { d: "M92 172 Q102 148 126 140", fill: "none", stroke: C.mal, "stroke-width": 4, "stroke-dasharray": "2 8", "stroke-linecap": "round" });
   mano.grupo.append(arco);
   return {
     raiz: el("g", {}, teclas.grupo, mano.grupo), duracion: 5,
     cuadro(t) {
-      poner(mano.dedos[0], { transform: `rotate(${11 * Math.sin(t * 4 * Math.PI) - 4} 168 246)` });
+      const g = (12 * Math.sin(t * 4 * Math.PI) - 6) * Math.PI / 180, x = -28, y = -72; // de la base a la punta del pulgar
+      mano.posar({ puntas: [[150 + x * Math.cos(g) - y * Math.sin(g), 236 + x * Math.sin(g) + y * Math.cos(g)], ...puntas] });
       return "El dedo del medio sostiene; el pulgar se mueve en el aire";
     },
   };
@@ -138,17 +117,15 @@ function pulgar(izquierda) {
 
 function giro(izquierda) {
   const teclas = [-1, 0, 1, 2, 3, 4, 5].map((i) => rect(centro(i) - 22, 232, 44, 48, C.tecla, { stroke: C.borde, rx: 2 }));
-  const dedo = (x, xb, y, g) => trazo([[xb, 150], [x, y - 28], [x, y]], g, C.mano);
-  const mano = el("g", {}, dedo(166, 176, 208, 19), dedo(210, 210, 203, 19), dedo(254, 244, 208, 19), dedo(298, 270, 221, 18), dedo(122, 150, 221, 23),
-    el("ellipse", { cx: 210, cy: 145, rx: 72, ry: 29, fill: C.brazo }));
+  const { grupo, mano } = manoDesdeDetras(), brazo = el("g", { transform: `translate(210 146)${izquierda ? " scale(-1 1)" : ""}` }, grupo);
   const flechas = [texto(96, 120, "↺", { "font-size": 44, fill: C.mal }), texto(324, 120, "↻", { "font-size": 44, fill: C.mal })];
   const pulgarEn = izquierda ? 4 : 0;
-  const raiz = el("g", {}, ...teclas, mano, ...flechas, texto(centro(pulgarEn), 302, "pulgar"), texto(centro(4 - pulgarEn), 302, "meñique"));
+  const raiz = el("g", {}, ...teclas, brazo, ...flechas, texto(centro(pulgarEn), 302, "pulgar"), texto(centro(4 - pulgarEn), 302, "meñique"));
   return {
     raiz, duracion: 4,
     cuadro(t) {
       const angulo = interpolar(t, [[0, -11], [0.2, -11], [0.5, 11], [0.7, 11], [1, -11]]);
-      poner(mano, { transform: `rotate(${angulo} 210 140)${izquierda ? " translate(420 0) scale(-1 1)" : ""}` });
+      poner(mano, { transform: `rotate(${izquierda ? -angulo : angulo} 0 8)` });
       teclas.forEach((k, j) => {
         const baja = (j === 1 && angulo < -7) || (j === 5 && angulo > 7);
         poner(k, { y: baja ? 240 : 232, fill: baja ? C.activa : C.tecla });
@@ -169,7 +146,7 @@ function cincoDedos(izquierda) {
       const i = orden[Math.min(orden.length - 1, Math.floor(t * 10))], sonando = t < 0.9;
       teclas.activar(sonando ? i : -9);
       const activo = izquierda ? 4 - i : i;
-      mano.dedos.forEach((d, j) => poner(d, { stroke: sonando && j === activo ? C.mal : C.mano }));
+      mano.marcar(sonando ? activo : null);
       poner(mano.grupo, { style: `translate: ${interpolar(t, [[0, -4], [0.45, 4], [0.9, -4]])}px 0` });
       return sonando ? NOMBRES[i] : "Descansa";
     },
@@ -181,22 +158,18 @@ function octava(izquierda) {
   const x = (i) => 56 + 44 * i;
   const blancas = Array.from({ length: 8 }, (_, i) => rect(x(i) - 22, 26, 44, 150, C.tecla, { stroke: C.borde, rx: 2 }));
   const negras = [0.5, 1.5, 3.5, 4.5, 5.5].map((i) => rect(x(i) - 13, 26, 26, 62, C.piano, { rx: 2 }));
-  const dedos = [24, 21, 21, 21, 21].map((g) => trazo([], g, C.mano));
-  const palma = el("path", { d: "M160 226 Q210 200 268 226 Q276 262 246 290 L246 330 L184 330 L184 290 Q154 268 160 226Z", fill: C.brazo });
-  const mano = el("g", {}, ...dedos, palma);
+  const mano = manoDesdeArriba(false), marco = el("g", {}, mano.grupo);
   return {
-    raiz: el("g", {}, ...blancas, ...negras, texto(x(0), 18, "Do"), texto(x(7), 18, "Do"), mano), duracion: 4,
+    raiz: el("g", {}, ...blancas, ...negras, texto(x(0), 18, "Do"), texto(x(7), 18, "Do"), marco), duracion: 4,
     cuadro(t) {
       const abierta = interpolar(t, [[0, 0], [0.2, 0], [0.38, 1], [0.46, 1], [0.62, 0]]);
       const y = interpolar(t, [[0, 26], [0.2, 26], [0.38, 0], [0.46, 0], [0.62, 26]]);
-      const medio = 80 + 74 * abierta, puntas = [[210 - medio, 150], [178 - 14 * abierta, 142], [210, 134], [240 + 12 * abierta, 140], [210 + medio, 142]];
-      const bases = [[172, 258], [184, 226], [207, 218], [231, 222], [254, 234]];
-      dedos.forEach((d, i) => {
-        const [bx, by] = bases[i], [px, py] = puntas[i];
-        const codo = i % 4 ? [(bx + px) / 2, (by + py) / 2] : [(bx + px) / 2 + (i ? 14 : -14), (by + py) / 2 + 16];
-        poner(d, { points: [bases[i], codo, puntas[i]].join(" ") });
+      const entre = (a, b) => a.map((v, i) => v + (b[i] - v) * abierta);
+      mano.posar({
+        bases: [entre([152, 240], [132, 240]), entre([172, 200], [166, 204]), entre([204, 190], [203, 194]), entre([236, 194], [240, 197]), entre([265, 210], [272, 213])],
+        puntas: [entre([134, 168], [56, 158]), entre([172, 126], [148, 126]), entre([208, 114], [208, 112]), entre([243, 122], [264, 116]), entre([278, 148], [362, 150])],
       });
-      poner(mano, { transform: `${izquierda ? "translate(420 0) scale(-1 1) " : ""}translate(0 ${y})` });
+      poner(marco, { transform: `${izquierda ? "translate(420 0) scale(-1 1) " : ""}translate(0 ${y})` });
       const suena = t > 0.36 && t < 0.5;
       [0, 7].forEach((i) => poner(blancas[i], { fill: suena ? C.activa : C.tecla }));
       return frase(t, [[0, "Mano cerrada y blanda"], [0.22, "Se abre justo al tocar"], [0.48, "Suelta: se cierra sola"], [0.68, "Mano cerrada y blanda"]]);
@@ -219,7 +192,7 @@ function paso(izquierda) {
       const p = Math.min(t * 16, orden.length - 0.001), k = Math.floor(p), i = orden[k], j = orden[Math.min(k + 1, orden.length - 1)];
       poner(marco, { transform: `translate(${interpolar(p - k, [[0.35, lugar(i)], [1, lugar(j)]])} 0)` });
       blancas.forEach((b, n) => poner(b, { fill: n === i ? C.activa : C.tecla }));
-      mano.dedos.forEach((d, n) => poner(d, { stroke: n === digitos[i] - 1 ? C.mal : C.mano }));
+      mano.marcar(digitos[i] - 1);
       return lugar(i) !== lugar(j) ? "El brazo lleva la mano entera" : `Dedo ${digitos[i]}`;
     },
   };
@@ -228,11 +201,10 @@ function paso(izquierda) {
 /** Salto de vals visto de frente: tocar, viajar, llegar antes, apoyar y tocar. */
 function salto(izquierda) {
   const teclas = Array.from({ length: 13 }, (_, i) => rect(15 + 30 * i, 236, 30, 44, C.tecla, { stroke: C.borde, rx: 2 }));
-  const dedo = (px, bx) => trazo([[bx, 0], [px, 24], [px, 48]], 11, C.mano);
-  const mano = el("g", {}, dedo(-46, -34), dedo(-22, -18), dedo(0, 0), dedo(22, 18), dedo(46, 34), el("ellipse", { cx: 0, cy: -2, rx: 44, ry: 17, fill: C.brazo }));
+  const mano = el("g", {}, el("g", { transform: `scale(${izquierda ? -0.66 : 0.66} 0.66)` }, manoDesdeDetras(2.6).grupo));
   const arco = el("path", { d: "M106 150 Q210 30 314 150", fill: "none", stroke: C.mal, "stroke-width": 3, "stroke-dasharray": "2 9", "stroke-linecap": "round" });
   const raiz = el("g", {}, ...teclas, arco, mano);
-  const nombres = [texto(izquierda ? 60 : 360, 302, "nota sola"), texto(izquierda ? 314 : 106, 302, "acorde")];
+  const nombres = [texto(izquierda ? 66 : 354, 96, "nota sola"), texto(izquierda ? 350 : 70, 96, "acorde")];
   raiz.append(...nombres);
   const espejo = (i) => (izquierda ? i : 12 - i);
   return {
@@ -255,7 +227,7 @@ const FIGURAS = {
 /** Las tres formas de la mano, para comparar con la propia. */
 export function formasDeMano() {
   const caso = (x, forma, nombre, bien) => el("g", {},
-    el("g", { transform: `translate(${x - 40} 42) scale(1.7)` }, trazo([[-16, 0], [0, 0]], 10, bien ? C.brazo : C.cuerpo), manoDePerfil(forma, bien ? C.mano : C.cuerpo)),
+    el("g", { transform: `translate(${x - 26} 42)`, opacity: bien ? 1 : 0.8 }, manoDePerfil(forma, { escala: 1.55, manga: true })),
     texto(x, 98, nombre, { fill: bien ? C.brazo : C.mal, "font-weight": bien ? 700 : 400 }));
   return el("svg", { viewBox: "-10 0 430 108", role: "img", "aria-label": "Mano en garra, no; mano tiesa, no; mano natural, sí" },
     caso(72, "garra", "✗ Garra", false), caso(206, "tiesa", "✗ Tiesa", false), caso(348, "natural", "✓ Natural", true));
